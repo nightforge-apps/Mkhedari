@@ -25,11 +25,6 @@ export function PageTitle({ title, subtitle, children }) {
   return <header className="page-title"><div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{children}</header>
 }
 
-function greeting() {
-  const hour = new Date().getHours()
-  return t(hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening')
-}
-
 const sameDay = time => time && today(time) === today()
 
 function planTasks({ coach, drills, attempts, puzzles, completed, onCoachPractice, onGames, onPuzzles, onLesson }) {
@@ -124,10 +119,12 @@ function HomeHero({ tasks, focus, hasGames, solvedToday, goal, onImport, onSampl
       <div className="hero-goal">
         <GoalRing value={Math.min(1, solvedToday / goal)} done={met} />
         <div><strong>{tn(goal, '{done} of {n} puzzle today', '{done} of {n} puzzles today', { done: Math.min(solvedToday, goal) })}</strong>
-          <small>{met ? t('Daily goal met. Nice.') : tn(goal - solvedToday, '{n} more to reach your daily goal', '{n} more to reach your daily goal')}</small></div>
+          <small>{met ? t('Daily goal met') : tn(goal - solvedToday, '{n} more to reach your daily goal', '{n} more to reach your daily goal')}</small></div>
       </div>
     </div>
-    <div className="hero-board" aria-hidden="true"><Board fen={preview.fen()} last={['d7', 'd6']} /></div>
+    <figure className="hero-board"><Board fen={preview.fen()} last={['d7', 'd6']} />
+      <figcaption><span>{t('Italian Game')}</span><span>5… d6</span></figcaption>
+    </figure>
   </section>
 }
 
@@ -209,9 +206,9 @@ export function Overview({ games, reports, drills, due, username, account, puzzl
   const tasks = planTasks({ coach, drills, attempts, puzzles, completed, onCoachPractice, onGames, onPuzzles, onLesson })
   const name = account?.username || username
   return <>
-    <PageTitle title={greeting() + (name ? ', ' + name : '')}
-      subtitle={[capitalize(formatDate(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })),
-        tn(imported.length, '{n} game', '{n} games'), t('{n} analyzed', { n: reviewed })].join(' · ')} />
+    <PageTitle title={t('Chess study')}
+      subtitle={[name, capitalize(formatDate(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })),
+        tn(imported.length, '{n} game', '{n} games'), t('{n} analyzed', { n: reviewed })].filter(Boolean).join(' · ')} />
     <div className="home-top">
       <HomeHero tasks={tasks} focus={focus} hasGames={imported.length > 0} solvedToday={week.at(-1).n} goal={goal}
         onImport={onImport} onSample={onSample} onPractice={onPractice} />
@@ -318,7 +315,7 @@ export function Games({ games, reports, username, favorites = [], query = '', on
         {search && <button className="search-chip" onClick={onClearQuery}><Search size={13} /> {query} <X size={13} aria-label={t('Clear search')} /></button>}
       </div>
       {filtered.length ? filtered.map(game => <GameRow key={game.id} game={game} report={reports[game.id] || game.report} favorite={starred.has(game.id)} onClick={() => onGame(game)} />)
-        : <p className="no-results">{t(filter === 'favorites' && !favorites.length ? 'No favorites yet. Open a game and choose Add to favorites to keep it here for good.' : 'No games match this filter.')}</p>}
+        : <p className="no-results">{t(filter === 'favorites' && !favorites.length ? 'No favorites yet. Open a game and choose Add to favorites to keep it here for good.' : 'No matching games. Change the filter or search again.')}</p>}
     </section> : <Empty icon={History} title={t('No games here yet')} text={t('Fetch your recent games with your Chess.com username.')}
       action={t('Import games')} onAction={onImport}><button className="button ghost" onClick={onSample}><Play size={15} /> {t('Try a sample')}</button></Empty>}
   </>

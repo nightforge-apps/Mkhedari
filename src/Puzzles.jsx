@@ -280,7 +280,7 @@ export function PuzzleSession({ filter, record, coach, onRecord, onBack, onFinis
           <div className="puzzle-turn">
             <span className={'turn-dot ' + solver} />
             <div>
-              <h2>{t(done ? (state.status === 'solved' && !state.failed && result?.won ? 'Solved!' : state.status === 'solved' ? 'Solved with help'
+              <h2>{t(done ? (state.status === 'solved' && !state.failed && result?.won ? 'Solved' : state.status === 'solved' ? 'Solved with help'
                 : state.status === 'timeout' ? 'Time’s up' : 'Solution shown')
                 : state?.status === 'wrong' ? 'Not this move' : state?.status === 'intro' ? 'Get ready…' : 'Your turn')}</h2>
               <p>{done ? t('Press Enter or → for the next puzzle.')
@@ -288,12 +288,12 @@ export function PuzzleSession({ filter, record, coach, onRecord, onBack, onFinis
                 : t(solver === 'w' ? 'Find the best move for White.' : 'Find the best move for Black.') + (movesLeft > 1 ? ' ' + tn(movesLeft, '{n} move to find.', '{n} moves to find.') : '')}</p>
             </div>
           </div>
-          {clock && !done && !recorded.current && !retrying.current && <p className="puzzle-clock"><Clock3 size={16} />
+          {clock && !done && !recorded.current && !retrying.current && <p className={'puzzle-clock' + (remaining != null && remaining <= 10 ? ' low-time' : '')}><Clock3 size={16} />
             {remaining === 0 ? t('Over the time target') : t(clock.kind === 'soft' ? '{n} s · time target' : '{n} s · remaining', { n: remaining ?? clock.seconds })}</p>}
           {result && !result.retry && <div className={'rating-change ' + (result.change >= 0 ? 'up' : 'down')}>
             <Trophy size={16} /> {stats.rating} <strong>{result.change >= 0 ? '+' + result.change : '−' + Math.abs(result.change)}</strong>
           </div>}
-          {result?.seconds != null && <p className="puzzle-clock"><Clock3 size={16} /> {t('{n} s', { n: result.seconds })}
+          {result?.seconds != null && <p className={'puzzle-clock' + (remaining != null && remaining <= 10 ? ' low-time' : '')}><Clock3 size={16} /> {t('{n} s', { n: result.seconds })}
             {result.slow ? ' · ' + t('over target') : ''}{result.speed != null ? ' · ' + t('speed score {n}/100', { n: result.speed }) : ''}</p>}
           {expected && hint > 0 && !settings.board.arrows && <p className="hint"><Lightbulb size={16} />
             {hint === 1 ? t('Look at the piece on {square}.', { square: expected.slice(0, 2) }) : t('Try {from} to {to}.', { from: expected.slice(0, 2), to: expected.slice(2, 4) })}</p>}

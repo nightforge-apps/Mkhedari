@@ -1,6 +1,6 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDownToLine, BookOpen, ChartNoAxesColumnIncreasing, Crown, Heart, History, House, Moon, Puzzle, Search, Settings as Gear, Sun, Target, X } from 'lucide-react'
+import { ArrowDownToLine, BookOpen, ChartNoAxesColumnIncreasing, Crown, Heart, History, House, Menu, Moon, Swords, Puzzle, Search, Settings as Gear, Sun, Target, X } from 'lucide-react'
 import { orderedDrills, sample, schedule } from './study-data.mjs'
 import { Overview, Games, ImportDialog, Empty, PageTitle, modeName, outcomeName, versus } from './Overview.jsx'
 import { Review, Practice, PracticeMenu, PracticeWaiting, Openings, Endgames } from './Study.jsx'
@@ -17,8 +17,11 @@ import { mergeGames, restoreStudy, trackAccount } from './accounts.mjs'
 import { favoritesPgn, readFavorites, toggleFavorite, withReports, writeFavorites } from './favorites.mjs'
 import { recordTrackPuzzle, trackPuzzleRecord } from './puzzle-data.mjs'
 import { donationUrl } from '../desktop/donation.mjs'
+import { LocalPlay } from './LocalPlay.jsx'
+import { newMatch, updateMatch } from './local-match.mjs'
 import './style.css'
 import './shell.css'
+import './table.css'
 
 const storageKey = 'chess-study-v1'
 const navigation = [
@@ -28,7 +31,8 @@ const navigation = [
   { id: 'puzzles', label: 'Puzzles', icon: Puzzle },
   { id: 'openings', label: 'Openings', icon: BookOpen },
   { id: 'endgames', label: 'Endgames', icon: Crown },
-  { id: 'stats', label: 'Stats', icon: ChartNoAxesColumnIncreasing }
+  { id: 'stats', label: 'Stats', icon: ChartNoAxesColumnIncreasing },
+  { id: 'play', label: 'Local game', icon: Swords }
 ]
 function readStudy() {
   // The save file is the source of truth; older versions kept everything in localStorage.
@@ -50,10 +54,11 @@ document.documentElement.style.setProperty('--titlebar-height', (Number(shell.ge
 const languageCodes = { ka: 'ქარ', en: 'EN', ru: 'РУ' }
 
 // Logo, game search, language and light/dark switch. The window buttons are drawn over its right edge.
-function TitleBar({ query, onQuery, searchRef, language, onLanguage, mode, onMode }) {
+function TitleBar({ menuOpen, toggleMenu, onPlay, onSettings, query, onQuery, searchRef, language, onLanguage, mode, onMode }) {
   const modeLabel = t(mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode')
   return <header className="titlebar">
     <span className="titlebar-brand"><img className="titlebar-icon" src="./icon.png" alt="" />{t('Mkhedari')}</span>
+    <button className="mobile-tool icon-button" aria-label={t('Main navigation')} aria-controls="navigation-panel" aria-expanded={menuOpen} onClick={toggleMenu}>{menuOpen ? <X /> : <Menu />}</button>
     <label className="title-search">
       <Search size={15} aria-hidden="true" />
       <input ref={searchRef} type="search" value={query} onChange={event => onQuery(event.target.value)} spellCheck="false"
@@ -61,6 +66,8 @@ function TitleBar({ query, onQuery, searchRef, language, onLanguage, mode, onMod
         onKeyDown={event => { if (event.key === 'Escape') { onQuery(''); event.currentTarget.blur() } }} />
       <kbd>Ctrl K</kbd>
     </label>
+    <button className="mobile-tool icon-button" aria-label={t('Local game')} onClick={onPlay}><Swords /></button>
+    <button className="mobile-tool icon-button" aria-label={t('Settings')} onClick={onSettings}><Gear /></button>
     <div className="title-actions">
       <div className="language-switch" role="group" aria-label={t('Language')}>{Object.entries(languages).map(([id, name]) =>
         <button key={id} type="button" lang={id} className={language === id ? 'active' : ''} aria-pressed={language === id}
@@ -78,6 +85,9 @@ function cleanError(error) {
 function App() {
   const [study, setStudy] = useState(readStudy)
   const [tab, setTab] = useState('home')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [match, dispatchMatch] = useReducer(updateMatch, undefined, () => newMatch())
+  const [boardFlipped, setBoardFlipped] = useState(false)
   const [gameId, setGameId] = useState(null)
   const [drillId, setDrillId] = useState(null)
   const [practiceScope, setPracticeScope] = useState(null)
@@ -209,6 +219,7 @@ function App() {
   const due = drills.filter(drill => (study.attempts[drill.id]?.dueAt || 0) <= Date.now()).length
 
   function navigate(id) {
+    setMenuOpen(false)
     if (id !== 'games') setQuery('')
     setTab(id)
     setGameId(null)
@@ -242,6 +253,7 @@ function App() {
   }
 
   function openGame(game) {
+    setMenuOpen(false)
     setTab('games')
     setGameId(game.id)
   }
@@ -384,11 +396,12 @@ function App() {
   const recentGames = study.games.slice(0, 3)
 
   return <Preferences.Provider value={settings}><div className="app-shell">
-    <TitleBar query={query} searchRef={searchRef} language={settings.interface.language} mode={shownMode}
+    <TitleBar menuOpen={menuOpen} toggleMenu={() => setMenuOpen(open => !open)} onPlay={() => navigate('play')}
+      onSettings={() => navigate('settings')} query={query} searchRef={searchRef} language={settings.interface.language} mode={shownMode}
       onLanguage={language => changeInterface({ language })} onMode={() => changeInterface({ mode: shownMode === 'light' ? 'dark' : 'light' })}
-      onQuery={text => { setQuery(text); if (text && (tab !== 'games' || gameId)) { setTab('games'); setGameId(null) } }} />
-    <div className="layout">
-    <aside className="sidebar">
+      onQuery={text => { setMenuOpen(false); setQuery(text); if (text && (tab !== 'games' || gameId)) { setTab('games'); setGameId(null) } }} />
+    <div className={'layout' + (menuOpen ? ' menu-open' : '')}>
+    <aside className="sidebar" id="navigation-panel">
       <nav aria-label={t('Main navigation')}>{navigation.map(({ id, label, icon: Icon }, index) =>
         <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => navigate(id)}
           title={t(label) + ' (Ctrl+' + (index + 1) + ')'}
@@ -405,10 +418,10 @@ function App() {
       </div>}
       <AccountCard username={study.username} account={study.account} onOpen={() => setShowAccount(true)}
         gameCount={study.games.filter(game => game.timeClass !== 'sample').length} />
-      <button type="button" className="sidebar-donate" aria-label="Donate me"
+      <button type="button" className="sidebar-donate" aria-label={t('Donate me')}
         title={t('Support Mkhedari ({site})', { site: donationUrl.slice('https://'.length) })}
         onClick={() => window.study.donate().catch(() => setMessage(t('Could not open the donation page.')))}>
-        <Heart size={15} aria-hidden="true" /><span lang="en">Donate me</span>
+        <Heart size={15} aria-hidden="true" /><span>{t('Donate me')}</span>
       </button>
       <div className="side-tools">
         <button className="side-tool" onClick={() => setShowImport(true)} disabled={!!job || syncing} title={t('Import games') + ' (Ctrl+I)'} aria-label={t('Import games')}><ArrowDownToLine size={18} /></button>
@@ -420,9 +433,10 @@ function App() {
     <main className="workspace" ref={workspace}>
       <div className="content">
         {(message || storageError) && <div className="notice" role="status">
-          {storageError ? t('Your study progress could not be saved to disk.') : message}
+          {storageError ? t('Progress could not be saved. Check free disk space and try again.') : message}
           {!storageError && <button className="icon-button" aria-label={t('Dismiss message')} onClick={() => setMessage('')}><X size={16} /></button>}
         </div>}
+        {tab === 'play' && <LocalPlay match={match} dispatch={dispatchMatch} flipped={boardFlipped} setFlipped={setBoardFlipped} />}
         {tab === 'home' && <Overview games={activeGames} reports={study.reports} drills={drills} coach={coach} onboarding={study.onboarding} attempts={study.attempts}
           onOnboarding={onboarding => setStudy(previous => ({ ...previous, onboarding }))}
           due={due} username={study.username} onImport={() => setShowImport(true)} onSample={trySample}

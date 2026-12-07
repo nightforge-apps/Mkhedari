@@ -22,12 +22,17 @@ function loadCatalog() {
 
 export function useOpeningCatalog() {
   const [catalog, setCatalog] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     let live = true
-    loadCatalog().then(result => { if (live) setCatalog(result) })
+    loadCatalog().then(result => { if (live) setCatalog(result) }, () => {
+      loading = null
+      if (live) setFailed(true)
+    })
     return () => { live = false }
-  }, [])
-  return catalog
+  }, [attempt])
+  return { catalog, failed, retry: () => { setFailed(false); setAttempt(n => n + 1) } }
 }
 
 export function numberedOpeningMoves(moves) {
@@ -235,8 +240,8 @@ export function OpeningLesson({ entry, side, onSide, completed, catalog, record,
     if (i > 0 && index % 2 === 1) return null
     return <li key={index}>
       <span className="muted">{Math.floor(index / 2) + 1}{index % 2 === 0 ? '.' : '…'}</span>
-      <button className={ply === index + 1 ? 'active' : ''} onClick={() => setPly(index + 1)}>{san}</button>
-      {index % 2 === 0 && index + 1 < end && <button className={ply === index + 2 ? 'active' : ''} onClick={() => setPly(index + 2)}>{entry.moves[index + 1]}</button>}
+      <button aria-current={ply === index + 1 ? 'step' : undefined} className={ply === index + 1 ? 'active' : ''} onClick={() => setPly(index + 1)}>{san}</button>
+      {index % 2 === 0 && index + 1 < end && <button aria-current={ply === index + 2 ? 'step' : undefined} className={ply === index + 2 ? 'active' : ''} onClick={() => setPly(index + 2)}>{entry.moves[index + 1]}</button>}
     </li>
   })}</ol>
   return <div className="study-grid">

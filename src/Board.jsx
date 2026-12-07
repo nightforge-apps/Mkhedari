@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { X } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { ClassIcon } from './classes.jsx'
 import { playSound, usePreferences } from './preferences.jsx'
@@ -87,10 +88,12 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
   const pieces = tracked.current.pieces
   const area = useRef(null)
   const dropped = useRef(null)
+  const promotionPress = useRef(null)
   const rightStart = useRef(null)
   const [selection, setSelection] = useState(null)
   const [promotion, setPromotion] = useState(null)
   const [drag, setDrag] = useState(null)
+  const [focusSquare, setFocusSquare] = useState(orientation === 'w' ? 'e2' : 'e7')
   const [marks, setMarks] = useState(null)
   const active = selection?.fen === fen && onMove ? selection.square : null
   const choices = active ? chess.moves({ square: active, verbose: true }) : []
@@ -112,7 +115,10 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
 
   function attempt(from, to) {
     const options = chess.moves({ square: from, verbose: true }).filter(move => move.to === to)
-    if (options.length > 1) setPromotion({ fen, options, to })
+    if (options.length > 1) {
+      promotionPress.current = null
+      setPromotion({ fen, options, to })
+    }
     else if (options.length === 1) play(options[0])
     return options.length > 0
   }
@@ -127,6 +133,15 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
       setSelection(null)
       setPromotion(null)
     }
+  }
+
+  function moveFocus(event, square) {
+    const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]
+    if (!delta) return
+    event.preventDefault()
+    const { x, y } = squareXY(square, orientation)
+    const next = squareAt(x + delta[0], y + delta[1], orientation)
+    if (next) area.current.querySelector('[data-square="' + next + '"]')?.focus()
   }
 
   function locate(event) {
@@ -206,10 +221,11 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
         {[...ranks].flatMap((rank, row) => [...files].map((file, column) => {
           const square = file + rank
           const piece = chess.get(square)
-          const possible = options.legalDots && choices.some(move => move.to === square)
+          const target = options.legalDots && choices.find(move => move.to === square)
+          const possible = !!target
           const className = ['square', (row + column) % 2 ? 'dark' : 'light',
             options.lastMove && last.includes(square) && 'last', active === square && 'selected', possible && 'possible',
-            possible && piece && 'capture', checked === square && 'check', options.arrows && highlights.includes(square) && 'hint', targets.includes(square) && 'lesson-target',
+            target?.captured && 'capture', checked === square && 'check', options.arrows && highlights.includes(square) && 'hint', targets.includes(square) && 'lesson-target',
             drag?.moved && drag.over === square && legalTargets?.includes(square) && 'drop-target',
             onMove && piece?.color === chess.turn() && 'movable'].filter(Boolean).join(' ')
           const contents = <>
@@ -218,7 +234,8 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
           </>
           const name = square + (piece ? ' ' + t(piece.color === 'w' ? 'white' : 'black') + ' ' + t(pieceNames[piece.type]) : '') + (targets.includes(square) ? ' · ' + t('target') : '')
           return onMove
-            ? <button type="button" key={square} className={className} aria-label={name}
+            ? <button type="button" key={square} className={className} aria-label={name} aria-pressed={active === square} data-square={square}
+              tabIndex={promoting || focusSquare !== square ? -1 : 0} onFocus={() => setFocusSquare(square)} onKeyDown={event => moveFocus(event, square)}
               onClick={event => { if (event.detail === 0) choose(square) }}>{contents}</button>
             : <div key={square} className={className} title={name}>{contents}</div>
         }))}
@@ -232,7 +249,7 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
           const { x, y } = squareXY(piece.square, orientation)
           const dragging = drag?.moved && drag.id === piece.id && !piece.gone
           const style = dragging
-            ? { transform: 'translate(' + (drag.x - drag.size / 2) + 'px, ' + (drag.y - drag.size / 2) + 'px) scale(1.12)', transition: 'none' }
+            ? { transform: 'translate(' + (drag.x - drag.size / 2) + 'px, ' + (drag.y - drag.size / 2) + 'px) scale(1.04)', transition: 'none' }
             : { transform: 'translate(' + x * 100 + '%, ' + y * 100 + '%)' }
           if (!dragging && dropped.current?.id === piece.id && dropped.current.fen !== fen) style.transition = 'none'
           const className = 'piece' + (piece.gone ? ' gone' : '') + (piece.fresh ? ' fresh' : '') + (dragging ? ' lifted' : '')
@@ -256,16 +273,24 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
           <ClassIcon cls={badge.cls} size={26} />
         </div>
       })()}
-      {promoting && <div className="promotion" aria-label={t('Choose promotion')}
+      {promoting && <div className="promotion" role="group" aria-label={t('Choose promotion')}
         style={{ left: promoteXY.x * 12.5 + '%', [promoteXY.y === 0 ? 'top' : 'bottom']: 0 }}
-        onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}>
+        onPointerDown={event => {
+          event.stopPropagation()
+          promotionPress.current = event.target.closest('button')
+        }} onPointerUp={event => event.stopPropagation()}
+        onClickCapture={event => {
+          // A touch that opened the picker can synthesize a click underneath the same finger.
+          if (event.detail && promotionPress.current !== event.target.closest('button')) event.stopPropagation()
+          promotionPress.current = null
+        }}>
         {['q', 'n', 'r', 'b'].map(type => {
           const move = promoting.options.find(option => option.promotion === type)
-          return move && <button key={type} type="button" aria-label={t(pieceNames[type])} onClick={() => play(move)}>
+          return move && <button key={type} autoFocus={type === 'q'} type="button" aria-label={t(pieceNames[type])} onClick={() => play(move)}>
             <img src={pieceImage({ color: chess.turn(), type }, set)} alt="" draggable="false" />
           </button>
         })}
-        <button type="button" className="promotion-cancel" aria-label={t('Cancel')} onClick={() => setPromotion(null)}>✕</button>
+        <button type="button" className="promotion-cancel" aria-label={t('Cancel')} onClick={() => setPromotion(null)}><X size={18} /></button>
       </div>}
     </div>
   </div>

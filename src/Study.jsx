@@ -45,7 +45,7 @@ function EvalBar({ score, orientation }) {
   const label = !score ? '' : score.type === 'mate' ? 'M' + Math.abs(score.value) : (Math.abs(score.value) / 100).toFixed(1)
   const leader = !score ? null : (score.type === 'mate' ? score.value > 0 : score.value >= 0) ? 'w' : 'b'
   return <div className={'eval-bar' + (white ? '' : ' flipped')} aria-label={t('Evaluation') + ' ' + scoreLabel(score, 'w')}>
-    <div className="eval-white" style={{ height: share + '%' }} />
+    <div className="eval-white" style={{ height: share + '%', '--white-share': share + '%' }} />
     {label && <span className={'eval-label ' + (leader === orientation ? 'near' : 'far') + ' ' + leader}>{label}</span>}
   </div>
 }
@@ -155,6 +155,19 @@ export function Review({ game, report, progress, busy, favorite, onBack, onAnaly
         </div>
       </div>
       <div className="study-side">
+        <section className="panel section-panel moves-panel">
+          <div className="section-head"><h2>{t('Moves')}</h2><Swords size={18} /></div>
+          <div className="move-grid" ref={moveList}>{moves.map((move, index) => {
+            const info = detailed ? report.moves[index] : null
+            return <button key={index}
+              aria-current={cursor === index + 1 && !line ? 'step' : undefined}
+              className={'move' + (cursor === index + 1 && !line ? ' active' : '') + (info ? ' cls-' + info.cls : '')}
+              onClick={() => { setLine(null); setCursor(index + 1) }}>
+              <span>{move.before.split(' ')[5]}{move.color === 'w' ? '.' : '…'}</span> {move.san}
+              {info && ['brilliant', 'best', 'inaccuracy', 'mistake', 'miss', 'blunder', 'book'].includes(info.cls) && <ClassIcon cls={info.cls} size={15} />}
+            </button>
+          })}</div>
+        </section>
         <section className="panel section-panel coach">
           {!report ? <>
             <div className="section-head"><h2>{t('Game review')}</h2></div>
@@ -241,18 +254,7 @@ export function Review({ game, report, progress, busy, favorite, onBack, onAnaly
           </div>}
           {!focus && suggested && <button className="button secondary" onClick={() => { setLine(null); setCursor(suggested.ply) }}>{t('Jump to the biggest mistake')}</button>}
         </section>}
-        <section className="panel section-panel moves-panel">
-          <div className="section-head"><h2>{t('Moves')}</h2><Swords size={18} /></div>
-          <div className="move-grid" ref={moveList}>{moves.map((move, index) => {
-            const info = detailed ? report.moves[index] : null
-            return <button key={index}
-              className={'move' + (cursor === index + 1 && !line ? ' active' : '') + (info ? ' cls-' + info.cls : '')}
-              onClick={() => { setLine(null); setCursor(index + 1) }}>
-              <span>{move.before.split(' ')[5]}{move.color === 'w' ? '.' : '…'}</span> {move.san}
-              {info && ['brilliant', 'best', 'inaccuracy', 'mistake', 'miss', 'blunder', 'book'].includes(info.cls) && <ClassIcon cls={info.cls} size={15} />}
-            </button>
-          })}</div>
-        </section>
+
       </div>
     </div>
   </>
@@ -453,7 +455,7 @@ export function Openings({ coach, complete, initialLesson, games = [], onComplet
     const lesson = guidedOpenings.find(item => item.id === initialLesson)
     return lesson ? { family: gameOpeningFamily(lesson.name), entry: lesson.id, side: lesson.white ? 'w' : 'b', source: 'lessons', practicing: true } : null
   })
-  const catalog = useOpeningCatalog()
+  const { catalog, failed, retry } = useOpeningCatalog()
   const record = useMemo(() => openingRecord(games), [games])
   const [active, setActive] = useState(() => starterLessons.find(lesson => lesson.id === initialLesson))
   const [learning, setLearning] = useState(() => initialLesson === 'learn' || initialLesson?.startsWith('learn-'))
@@ -498,7 +500,8 @@ export function Openings({ coach, complete, initialLesson, games = [], onComplet
 
   const tabs = <Segmented value={view} onChange={switchView} label={t('Openings')}
     options={[['lessons', t('Lessons')], ['library', t('Library')], ['mine', t('Your openings')]]} />
-  if (!catalog && view !== 'mine') return <><PageTitle title={t('Openings')}>{tabs}</PageTitle><p className="muted">{t('Loading openings…')}</p></>
+  if (!catalog && view !== 'mine') return <><PageTitle title={t('Openings')}>{tabs}</PageTitle>{failed ? <div className="notice" role="alert">{t('The opening library could not be loaded.')} <button className="button secondary" onClick={retry}>{t('Retry')}</button></div>
+    : <p className="muted" role="status">{t('Loading openings…')}</p>}</>
   if (family) {
     const entries = chapters.flatMap(chapter => chapter.entries)
     const index = entries.findIndex(entry => entry.id === course.entry)
@@ -719,7 +722,7 @@ export function GuidedLine({ lesson, backLabel, onBack, onComplete, onNext }) {
       return
     }
     const next = Math.min(ply + 2, lesson.moves.length)
-    const text = lesson.course ? t('Good move!') : next > ply + 1
+    const text = lesson.course ? t('Good move') : next > ply + 1
       ? t('Correct. You played {move} and your opponent replied {reply}.', { move: move.san, reply: lesson.moves[ply + 1] })
       : t('Correct. You played {move}.', { move: move.san })
     setFeedback({ text, correct: true })

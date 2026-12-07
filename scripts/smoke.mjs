@@ -14,7 +14,7 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   // The app starts in Georgian; these checks read the English interface.
   await page.locator('.language-switch button[lang="en"]').click()
-  await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chess study' })).toBeVisible()
   await expect(page.locator('.hero-board img').first()).toHaveJSProperty('complete', true)
   assert.ok(await page.locator('.hero-board img').first().evaluate(image => image.naturalWidth > 0))
   await app.evaluate(({ shell }) => {
@@ -116,7 +116,7 @@ try {
       await lessonBoard.getByRole('button', { name: new RegExp('^' + square + '( |$)') }).click()
     }
     if (move.san === 'e5') {
-      await expect(page.locator('.lesson-panel [role="status"]')).toHaveText('Good move!')
+      await expect(page.locator('.lesson-panel [role="status"]')).toHaveText('Good move')
       await expect(page.getByRole('heading', { name: 'Next move', exact: true })).toBeVisible()
       await expect(page.locator('.opening-next-move p')).not.toBeEmpty()
       await expect(page.locator('.lesson-panel .explanation')).toHaveCount(0)
