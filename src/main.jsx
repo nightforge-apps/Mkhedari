@@ -49,7 +49,7 @@ const shell = new URLSearchParams(location.search)
 const platform = shell.get('platform') || 'web'
 document.documentElement.classList.add('platform-' + platform)
 if (shell.get('mica') === '1') document.documentElement.classList.add('mica')
-document.documentElement.style.setProperty('--titlebar-height', (Number(shell.get('titlebar')) || 38) + 'px')
+document.documentElement.style.setProperty('--titlebar-height', (Number(shell.get('titlebar')) || 60) + 'px')
 
 const languageCodes = { ka: 'ქარ', en: 'EN', ru: 'РУ' }
 
@@ -402,20 +402,22 @@ function App() {
       onQuery={text => { setMenuOpen(false); setQuery(text); if (text && (tab !== 'games' || gameId)) { setTab('games'); setGameId(null) } }} />
     <div className={'layout' + (menuOpen ? ' menu-open' : '')}>
     <aside className="sidebar" id="navigation-panel">
-      <nav aria-label={t('Main navigation')}>{navigation.map(({ id, label, icon: Icon }, index) =>
-        <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => navigate(id)}
-          title={t(label) + ' (Ctrl+' + (index + 1) + ')'}
-          aria-label={t(label)} aria-current={tab === id ? 'page' : undefined}><Icon size={18} /><span>{t(label)}</span>
-          {id === 'practice' && due > 0 && <span className="nav-count">{due}</span>}
-        </button>
-      )}</nav>
-      {recentGames.length > 0 && <div className="side-recent" role="group" aria-label={t('Recent games')}>
-        {recentGames.map(game => <button key={game.id} className={'side-game' + (game.id === gameId ? ' active' : '')} onClick={() => openGame(game)} title={versus(game)}>
-          <span className={'side-game-art ' + game.color} aria-hidden="true">{game.color === 'w' ? '♘' : '♞'}</span>
-          <span className="side-game-text"><strong>{versus(game)}</strong>
-            <small>{modeName(game.timeClass)} · {outcomeName(game.outcome)}{study.reports[game.id] ? ' · ' + t('Analyzed') : ''}</small></span>
-        </button>)}
-      </div>}
+      <div className="sidebar-browse">
+        <nav aria-label={t('Main navigation')}>{navigation.map(({ id, label, icon: Icon }, index) =>
+          <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => navigate(id)}
+            title={t(label) + ' (Ctrl+' + (index + 1) + ')'}
+            aria-label={t(label)} aria-current={tab === id ? 'page' : undefined}><Icon size={18} /><span>{t(label)}</span>
+            {id === 'practice' && due > 0 && <span className="nav-count">{due}</span>}
+          </button>
+        )}</nav>
+        {recentGames.length > 0 && <div className="side-recent" role="group" aria-label={t('Recent games')}>
+          {recentGames.map(game => <button key={game.id} className={'side-game' + (game.id === gameId ? ' active' : '')} onClick={() => openGame(game)} title={versus(game)}>
+            <span className={'side-game-art ' + game.color} aria-hidden="true">{game.color === 'w' ? '♘' : '♞'}</span>
+            <span className="side-game-text"><strong>{versus(game)}</strong>
+              <small>{modeName(game.timeClass)} · {outcomeName(game.outcome)}{study.reports[game.id] ? ' · ' + t('Analyzed') : ''}</small></span>
+          </button>)}
+        </div>}
+      </div>
       <AccountCard username={study.username} account={study.account} onOpen={() => setShowAccount(true)}
         gameCount={study.games.filter(game => game.timeClass !== 'sample').length} />
       <button type="button" className="sidebar-donate" aria-label={t('Donate me')}

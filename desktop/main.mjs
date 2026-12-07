@@ -17,7 +17,7 @@ if (process.env.CHESS_STUDY_TEST_PROFILE) app.setPath('userData', process.env.CH
 const isWindows = process.platform === 'win32'
 // Mica needs Windows 11 (build 22000+); Windows 10 falls back to a solid title bar.
 const supportsMica = isWindows && Number(release().split('.')[2] || 0) >= 22000
-const titleBarHeight = 48
+const titleBarHeight = 60
 
 let window
 let importing = false

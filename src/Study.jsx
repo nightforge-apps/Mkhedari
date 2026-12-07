@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Clock3, Crosshair,
   Download, Flag, Layers, Lightbulb, ShieldCheck, Star, Zap, Loader2, Play, RotateCcw, Swords, Target, TrendingUp } from 'lucide-react'
-import { Board } from './Board.jsx'
+import { Board, MiniBoard } from './Board.jsx'
 import { colorName, modeName, outcomeName, PageTitle, Segmented, versus } from './Overview.jsx'
 import { formatDate, formatNumber, t, tn, translateText } from './i18n.mjs'
 import { endgames, topics } from './study-data.mjs'
@@ -585,7 +585,7 @@ export function Endgames({ coach, complete, initialLesson, onComplete, onPuzzles
   const weakness = coach.weaknesses.find(item => item.theme === 'Endgame decisions' && item.mode === coach.mainTimeControl)
     || coach.weaknesses.find(item => item.theme === 'Endgame decisions')
   if (active) return <GuidedLesson key={active.id} lesson={active} backLabel={t('All endgames')} onBack={() => setActive(null)} onComplete={() => onComplete(active.id)} />
-  return <>
+  return <div className="endgame-catalog">
     <PageTitle title={t('Endgames')} subtitle={t('Learn the key techniques, then test them on real endgame puzzles.')} />
     {weakness && <section className="panel train-banner"><span className="stat-icon"><Target size={20} /></span>
       <div><strong>{t('Endgame focus')}</strong><p>{tn(weakness.total, 'Endgame mistakes in {count} of your last analyzed {mode} game.', 'Endgame mistakes in {count} of your last {n} analyzed {mode} games.', { count: weakness.count, mode: modeName(weakness.mode) })}</p></div>
@@ -593,7 +593,7 @@ export function Endgames({ coach, complete, initialLesson, onComplete, onPuzzles
     </section>}
     {groups.map(category => <section key={category}>
       <h2 className="section-title">{t(category)}</h2>
-      <LessonCards items={endgames.filter(lesson => lesson.category === category)
+      <LessonCards previewPosition items={endgames.filter(lesson => lesson.category === category)
         .sort((a, b) => Number(recommended.includes(b.id)) - Number(recommended.includes(a.id)))}
         complete={complete} onSelect={setActive} recommended={recommended} />
     </section>)}
@@ -603,7 +603,7 @@ export function Endgames({ coach, complete, initialLesson, onComplete, onPuzzles
       ['bishopEndgame', 'Bishop endgames', 'Color complexes and passed pawns.'], ['knightEndgame', 'Knight endgames', 'Forks and outposts.'],
       ['queenEndgame', 'Queen endgames', 'Checks and mating nets.']].map(([value, label, text]) =>
       <button key={value} className="theme-tile" onClick={() => onPuzzles(value)}><strong>{t(label)}</strong><small>{t(text)}</small></button>)}</div>
-  </>
+  </div>
 }
 
 function yourMoves(lesson) {
@@ -615,10 +615,10 @@ function yourMoves(lesson) {
 
 const categoryGlyph = { 'Basic checkmate': '♚', 'Pawn endgames': '♙', 'Rook endgames': '♜' }
 
-function LessonCards({ items, complete, onSelect, recommended = [] }) {
+function LessonCards({ items, complete, onSelect, recommended = [], previewPosition = false }) {
   return <div className="lesson-grid">{items.map(lesson => <button key={lesson.id} className={'panel lesson-card' + (complete[lesson.id] ? ' complete' : '')} onClick={() => onSelect(lesson)}>
       <div className="lesson-top">
-        <div className={'lesson-emblem ' + lesson.accent}>{lesson.fen ? categoryGlyph[lesson.category] || '♔' : lesson.white ? '♘' : '♞'}</div>
+        {previewPosition ? <MiniBoard fen={lesson.fen} orientation={lesson.white ? 'w' : 'b'} /> : <div className={'lesson-emblem ' + lesson.accent}>{lesson.fen ? categoryGlyph[lesson.category] || '♔' : lesson.white ? '♘' : '♞'}</div>}
         <div><div className="lesson-meta">{lesson.eco ? lesson.eco + ' · ' : ''}{lesson.exercises ? tn(yourMoves(lesson), '{n} step', '{n} steps') : tn(yourMoves(lesson), '{n} move', '{n} moves') + ' · ' + t(lesson.white ? 'as White' : 'as Black')}</div>
           <h2>{t(lesson.name)}</h2></div>
       </div>
