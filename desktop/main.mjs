@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import electronUpdater from 'electron-updater'
 import { fetchProfile, importGames } from './import.mjs'
-import { analyzeGame, closePracticeEngine, evaluateMove } from './analyze.mjs'
+import { analyzeGame, analyzePosition, closePracticeEngine, evaluateMove } from './analyze.mjs'
 import { FairPlay } from './fairplay.mjs'
 import { createUpdates } from './updates.mjs'
 import { donationUrl } from './donation.mjs'
@@ -340,10 +340,10 @@ app.whenReady().then(() => {
     return { name: profile.username, ratings: Object.fromEntries(['bullet','blitz','rapid','classical']
       .filter(mode => profile.perfs?.[mode]?.games).map(mode => [mode, profile.perfs[mode].rating])), games, syncedAt: Date.now() }
   })
-  ipcMain.handle('study:local-move', (event, fen, uci) => {
+  ipcMain.handle('study:local-position', (event, fen, uci) => {
     if (event.sender !== window?.webContents || typeof fen !== 'string' || !fenPattern.test(fen)
-      || typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) throw new Error('Invalid move.')
-    return evaluateMove(fen, uci)
+      || (uci !== undefined && (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)))) throw new Error('Invalid move.')
+    return analyzePosition(fen, uci)
   })
   ipcMain.handle('study:check-move', async (event, fen, uci, pgn) => {
     if (event.sender !== window?.webContents) throw new Error('Unexpected sender.')

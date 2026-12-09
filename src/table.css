@@ -250,6 +250,7 @@ dialog .actions { margin-top: 16px; }
 .analysis-page :is(input:not([type=file]),textarea,select) { font:inherit; color:inherit; background:var(--panel); border:var(--rule); border-radius:6px; padding:8px; max-width:100%; }
 .analysis-import { display:grid; gap:10px; }
 .analysis-import textarea { width:100%; min-height:65px; resize:vertical; }
+.analysis-variation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .analysis-page .square-badge { animation: analysis-badge-in 210ms ease-out; }
 @keyframes analysis-badge-in {
   from { opacity: 0; transform: scale(.55); }

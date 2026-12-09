@@ -208,31 +208,51 @@ export async function analyzeGame(pgn, color, onProgress = () => {}, depth = 'no
 let practiceEngine = null
 let practiceQueue = Promise.resolve()
 
-export function evaluateMove(fen, uci) {
-  const run = async () => {
-    const chess = new Chess(fen)
-    const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
-    if (chess.isCheckmate()) return { good: true, best: move.lan }
-    if (!practiceEngine || practiceEngine.failure) {
-      practiceEngine?.close()
-      practiceEngine = new Engine()
-      await practiceEngine.ready()
-    }
-    const position = { fen, moves: [] }
-    const [best] = await practiceEngine.search(position, { nodes: 70000 })
-    if (!best) throw new Error('Stockfish did not return an evaluation.')
-    if (best.pv[0] === move.lan) return { good: true, best: best.pv[0] }
-    const [played] = await practiceEngine.search(position, { nodes: 35000, restrict: move.lan })
-    const good = !!played && loss(best, played) <= 0.035 && centipawns(best) - centipawns(played) <= 60
-    // The opponent's best answer to the tried move, so the app can explain what goes wrong.
-    if (!played) throw new Error('Stockfish did not return an evaluation.')
-    const drop = winPercent(best) - winPercent(played)
-    const quality = drop >= 20 ? 'Blunder' : drop >= 10 ? 'Mistake' : 'Inaccuracy'
-    return { good, quality, best: best.pv[0], reply: played?.pv[1] || null }
-  }
+function queuePractice(run) {
   const result = practiceQueue.then(run, run)
   practiceQueue = result.catch(() => {})
   return result
+}
+
+async function practiceSearch(fen, options) {
+  if (!practiceEngine || practiceEngine.failure) {
+    practiceEngine?.close()
+    practiceEngine = new Engine()
+    await practiceEngine.ready()
+  }
+  const [line] = await practiceEngine.search({ fen, moves: [] }, options)
+  if (!line?.pv.length) throw new Error('Stockfish did not return an evaluation.')
+  return line
+}
+
+async function gradeMove(move) {
+  if (move.san.endsWith('#')) return { good: true, best: move.lan }
+  const best = await practiceSearch(move.before, { nodes: 70000 })
+  if (best.pv[0] === move.lan) return { good: true, best: best.pv[0] }
+  const played = await practiceSearch(move.before, { nodes: 35000, restrict: move.lan })
+  const good = loss(best, played) <= 0.035 && centipawns(best) - centipawns(played) <= 60
+  // The opponent's best answer to the tried move, so the app can explain what goes wrong.
+  const drop = winPercent(best) - winPercent(played)
+  const quality = drop >= 20 ? 'Blunder' : drop >= 10 ? 'Mistake' : 'Inaccuracy'
+  return { good, quality, best: best.pv[0], reply: played.pv[1] || null }
+}
+
+export function evaluateMove(fen, uci) {
+  return queuePractice(() => gradeMove(new Chess(fen).move(uci)))
+}
+
+export function analyzePosition(fen, uci) {
+  return queuePractice(async () => {
+    const chess = new Chess(fen)
+    const move = uci ? chess.move(uci) : null
+    const line = chess.isCheckmate() ? { type: 'mate', value: -1, pv: [] }
+      : chess.isDraw() ? { type: 'cp', value: 0, pv: [] }
+        : await practiceSearch(chess.fen(), { nodes: 70000 })
+    const score = fromColor({ type: line.type, value: line.value }, chess.turn())
+    const continuation = positionDetails(chess.fen(), line.pv, chess.turn()).map(item => item.san)
+    const grade = move && await gradeMove(move)
+    return { score, continuation, grade }
+  })
 }
 
 export function closePracticeEngine() {

@@ -24,6 +24,10 @@ const dynamic = {
 }
 
 const strings = {
+  'Evaluating position…': 'პოზიცია ფასდება…',
+  'Best continuation': 'საუკეთესო გაგრძელება',
+  'Test variation': 'საცდელი ვარიანტი',
+  'Return to original game': 'ორიგინალ პარტიაზე დაბრუნება',
   'Analysis board': "ანალიზის დაფა",
   'PGN and Lichess': "PGN და Lichess",
   'Lichess username': "Lichess-ის მომხმარებლის სახელი",

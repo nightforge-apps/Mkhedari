@@ -25,6 +25,10 @@ const dynamic = {
 }
 
 const strings = {
+  'Evaluating position…': 'Оценка позиции…',
+  'Best continuation': 'Лучшее продолжение',
+  'Test variation': 'Пробный вариант',
+  'Return to original game': 'Вернуться к исходной партии',
   'Analysis board': "Доска анализа",
   'PGN and Lichess': "PGN и Lichess",
   'Lichess username': "Имя пользователя Lichess",

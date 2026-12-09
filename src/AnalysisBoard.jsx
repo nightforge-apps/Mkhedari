@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, Undo2 } from 'lucide-react'
 import { Board } from './Board.jsx'
+import { EvalBar, scoreLabel } from './EvalBar.jsx'
 import { PageTitle } from './Overview.jsx'
 import { t } from './i18n.mjs'
 
@@ -43,18 +44,20 @@ function LichessTracker({ account, save, open }) {
 }
 
 export function AnalysisBoard({ session, setSession, library, account, saveAccount, saveGame }) {
-  const { moves, ply, title } = session
+  const { moves, ply, title, original } = session
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState(null)
   const [flipped, setFlipped] = useState(false)
   const moveList = useRef(null)
   const positionPanel = useRef(null)
-  const evaluations = useRef(new WeakMap())
+  const evaluations = useRef(new Map())
   const last = moves[ply - 1]
-  const evaluation = feedback?.move === last ? feedback : null
   const fen = last?.after || moves[0]?.before || DEFAULT_POSITION
+  const evaluationKey = last ? last.before + ':' + last.lan : fen
+  const evaluation = feedback?.key === evaluationKey ? feedback : null
   const position = new Chess(fen)
+  const orientation = flipped ? 'b' : 'w'
   const go = index => setSession(previous => ({ ...previous, ply: index }))
 
   useEffect(() => {
@@ -86,23 +89,42 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
   }, [moves, ply])
 
   useEffect(() => {
-    if (!last) return
     let active = true
     const cache = evaluations.current
     const timer = setTimeout(async () => {
       try {
-        if (!cache.has(last)) cache.set(last, window.study.localMove(last.before, last.lan))
-        const result = await cache.get(last)
-        const best = new Chess(last.before).move(result.best).san
-        const cls = result.best === last.lan ? 'best' : result.good ? 'good' : result.quality?.toLowerCase() || 'inaccuracy'
-        if (active) setFeedback({ move: last, best, cls })
+        if (!cache.has(evaluationKey)) {
+          if (cache.size >= 512) cache.delete(cache.keys().next().value)
+          cache.set(evaluationKey, window.study.localPosition(last?.before || fen, last?.lan))
+        }
+        const { score, continuation, grade } = await cache.get(evaluationKey)
+        const best = grade ? new Chess(last.before).move(grade.best).san : null
+        const cls = !grade ? null : grade.best === last.lan ? 'best' : grade.good ? 'good' : grade.quality.toLowerCase()
+        if (active) setFeedback({ key: evaluationKey, score, continuation, best, cls })
       } catch {
-        cache.delete(last)
-        if (active) setFeedback({ move: last, error: true })
+        cache.delete(evaluationKey)
+        if (active) setFeedback({ key: evaluationKey, error: true })
       }
-    }, cache.has(last) ? 0 : 180)
+    }, cache.has(evaluationKey) ? 0 : 180)
     return () => { active = false; clearTimeout(timer) }
-  }, [last])
+  }, [evaluationKey, fen, last])
+
+  function play(move) {
+    if (moves[ply]?.lan === move.lan) {
+      go(ply + 1)
+      return
+    }
+    const mainLine = original || (session.imported ? { moves, ply } : null)
+    setSession({
+      ...session, moves: [...moves.slice(0, ply), move], ply: ply + 1,
+      original: mainLine && { ...mainLine, ply: Math.min(mainLine.ply, ply) }
+    })
+  }
+
+  function returnToGame() {
+    setSession({ ...session, moves: original.moves, ply: original.ply, original: null })
+    positionPanel.current?.focus({ preventScroll: true })
+  }
 
   function load(pgn, store = false) {
     try {
@@ -114,7 +136,7 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
       const headers = chess.getHeaders()
       const title = headers.White && headers.White !== '?' ? headers.White + ' – ' + (headers.Black || '?') : history.slice(0, 6).map(move => move.san).join(' ')
       if (store) saveGame({ title, pgn: chess.pgn() })
-      setSession({ moves: history, ply: 0, title })
+      setSession({ moves: history, ply: 0, title, imported: true })
       positionPanel.current?.focus({ preventScroll: true })
       setError('')
       setText('')
@@ -133,9 +155,12 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
         }
       }}>
         <div className="table-status"><span className={'side-stone ' + position.turn()} /><strong>{t(status)}</strong></div>
-        <Board fen={fen} orientation={flipped ? 'b' : 'w'} last={last ? [last.from,last.to] : []}
-          badge={evaluation?.cls ? { square: last.to, cls: evaluation.cls } : null}
-          onMove={position.isGameOver() ? undefined : move => setSession({ ...session, moves: [...moves.slice(0, ply), move], ply: ply + 1 })} />
+        <div className="board-with-eval">
+          <EvalBar score={evaluation?.score} orientation={orientation} />
+          <Board fen={fen} orientation={orientation} last={last ? [last.from, last.to] : []}
+            badge={evaluation?.cls ? { square: last.to, cls: evaluation.cls } : null}
+            onMove={position.isGameOver() ? undefined : play} />
+        </div>
         <div className="match-tools">
           <button className="icon-button" disabled={!ply} aria-label={t('Previous move')} title={t('Previous move') + ' (←)'}
             aria-keyshortcuts="ArrowLeft" onClick={() => go(ply - 1)}><ChevronLeft /></button>
@@ -146,13 +171,20 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
         </div>
       </div>
       <div className="match-details">
-        <section className="match-sheet" aria-live="polite"><h2>Stockfish</h2>
-          {!last ? <p>{t('Play a move or step through a game.')}</p> : !evaluation ? <p>{t('Analyzing move…')}</p> :
-            evaluation.error ? <p>{t('Move analysis failed.')}</p> : <><p><strong>{last.san} · {t(moveQuality[evaluation.cls])}</strong></p>
-              {evaluation.best !== last.san && <p>{t('Best was {move}.', { move: evaluation.best })}</p>}</>}
+        <section className="match-sheet" aria-live="polite">
+          <div className="section-head"><h2>Stockfish</h2>{evaluation?.score && <strong>{scoreLabel(evaluation.score, 'w')}</strong>}</div>
+          {!evaluation ? <p>{t('Evaluating position…')}</p> : evaluation.error ? <p>{t('Move analysis failed.')}</p> : <>
+            {last && <p><strong>{last.san} · {t(moveQuality[evaluation.cls])}</strong></p>}
+            {last && evaluation.best !== last.san && <p>{t('Best was {move}.', { move: evaluation.best })}</p>}
+            {!!evaluation.continuation.length && <p>{t('Best continuation')} <strong>{evaluation.continuation.join(' ')}</strong></p>}
+          </>}
         </section>
         <section className="match-sheet"><div className="section-head"><h2>{title || t('Moves')}</h2>
           <button className="button ghost" onClick={() => setSession({ moves: [], ply: 0 })}>{t('New game')}</button></div>
+          {original && <div className="analysis-variation">
+            <strong>{t('Test variation')}</strong>
+            <button className="button secondary" onClick={returnToGame}><Undo2 size={16} />{t('Return to original game')}</button>
+          </div>}
           <div className="move-grid" ref={moveList}>{moves.map((move, i) => <button key={i} className={'move' + (ply === i+1 ? ' active' : '')}
             aria-current={ply === i+1 ? 'step' : undefined} onClick={() => go(i+1)}>{move.before.split(' ')[5]}{move.color === 'w' ? '. ' : '… '}{move.san}</button>)}</div>
         </section>
