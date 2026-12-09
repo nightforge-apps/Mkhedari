@@ -45,7 +45,8 @@ Open **Settings** from the gear at the bottom of the sidebar or press **Ctrl+,**
 
 Mkhedari is a study tool for finished games. It is built so it cannot help during a game you are playing.
 
-- **Finished games only.** Stockfish analyzes a game only if the app imported it from Chess.com's public archive or confirms it there: the game must be finished, with the same moves, at the same game link. Practice positions are checked with the engine only if they occur in such a game. There is no way to enter a position or paste a game.
+- **Analysis board.** Play both colors with live Stockfish feedback, import a PGN from text or a file, or open recent finished games from a public Lichess account. Step through the moves or try a different continuation. Imported PGNs and the last Lichess sync are saved locally.
+- **Chess.com review.** Full-game reports and practice positions use finished games verified against the public archive or the built-in sample.
 - **Read-only, public data.** The app reads Chess.com's public Published-Data API, one request at a time. It never signs in, never stores a password, never plays or sends moves, and never contacts the Chess.com website. Mkhedari is not affiliated with Chess.com.
 - **Locked-down app.** The installed app has no DevTools or menu, refuses remote-debugging and inspector flags, denies all browser permissions (camera, microphone, notifications, and so on), blocks navigation, new windows, and webviews, and runs its page sandboxed with context isolation. Electron fuses disable `NODE_OPTIONS` and `--inspect`, and the app loads only from its packaged archive.
 

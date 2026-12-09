@@ -74,7 +74,7 @@ export function AccountDialog({ username, account, games, analyzed, syncedAt, ot
     </> : null}
     <div className="fair-play">
       <strong><ShieldCheck size={16} /> {t('Fair play')}</strong>
-      <p>{t('Mkhedari reads your public profile, stats, and finished games from Chess.com. Stockfish runs only on finished games. Using engine help in a game you are playing breaks Chess.com’s Fair Play Policy.')}</p>
+      <p>{t('Mkhedari reads your public profile, stats, and finished games from Chess.com. Using engine help in a game you are playing breaks Chess.com’s Fair Play Policy.')}</p>
       <small>{t('Mkhedari is not affiliated with Chess.com.')}</small>
     </div>
     {username ? null : <>

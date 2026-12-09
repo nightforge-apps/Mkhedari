@@ -225,7 +225,10 @@ export function evaluateMove(fen, uci) {
     const [played] = await practiceEngine.search(position, { nodes: 35000, restrict: move.lan })
     const good = !!played && loss(best, played) <= 0.035 && centipawns(best) - centipawns(played) <= 60
     // The opponent's best answer to the tried move, so the app can explain what goes wrong.
-    return { good, best: best.pv[0], reply: played?.pv[1] || null }
+    if (!played) throw new Error('Stockfish did not return an evaluation.')
+    const drop = winPercent(best) - winPercent(played)
+    const quality = drop >= 20 ? 'Blunder' : drop >= 10 ? 'Mistake' : 'Inaccuracy'
+    return { good, quality, best: best.pv[0], reply: played?.pv[1] || null }
   }
   const result = practiceQueue.then(run, run)
   practiceQueue = result.catch(() => {})

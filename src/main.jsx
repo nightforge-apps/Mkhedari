@@ -17,6 +17,7 @@ import { mergeGames, restoreStudy, trackAccount } from './accounts.mjs'
 import { favoritesPgn, readFavorites, toggleFavorite, withReports, writeFavorites } from './favorites.mjs'
 import { recordTrackPuzzle, trackPuzzleRecord } from './puzzle-data.mjs'
 import { donationUrl } from '../desktop/donation.mjs'
+import { AnalysisBoard } from './AnalysisBoard.jsx'
 import { LocalPlay } from './LocalPlay.jsx'
 import { newMatch, updateMatch } from './local-match.mjs'
 import './style.css'
@@ -32,7 +33,8 @@ const navigation = [
   { id: 'openings', label: 'Openings', icon: BookOpen },
   { id: 'endgames', label: 'Endgames', icon: Crown },
   { id: 'stats', label: 'Stats', icon: ChartNoAxesColumnIncreasing },
-  { id: 'play', label: 'Local game', icon: Swords }
+  { id: 'play', label: 'Local game', icon: Swords },
+  { id: 'analysis', label: 'Analysis board', icon: Search }
 ]
 function readStudy() {
   // The save file is the source of truth; older versions kept everything in localStorage.
@@ -88,6 +90,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [match, dispatchMatch] = useReducer(updateMatch, undefined, () => newMatch())
   const [boardFlipped, setBoardFlipped] = useState(false)
+  const [analysisSession, setAnalysisSession] = useState({ moves: [], ply: 0 })
   const [gameId, setGameId] = useState(null)
   const [drillId, setDrillId] = useState(null)
   const [practiceScope, setPracticeScope] = useState(null)
@@ -438,6 +441,10 @@ function App() {
           {storageError ? t('Progress could not be saved. Check free disk space and try again.') : message}
           {!storageError && <button className="icon-button" aria-label={t('Dismiss message')} onClick={() => setMessage('')}><X size={16} /></button>}
         </div>}
+        {tab === 'analysis' && <AnalysisBoard session={analysisSession} setSession={setAnalysisSession}
+          library={study.customGames || []} account={study.lichess}
+          saveAccount={lichess => setStudy(previous => ({ ...previous, lichess }))}
+          saveGame={game => setStudy(previous => ({ ...previous, customGames: [game, ...(previous.customGames || []).filter(item => item.pgn !== game.pgn)] }))} />}
         {tab === 'play' && <LocalPlay match={match} dispatch={dispatchMatch} flipped={boardFlipped} setFlipped={setBoardFlipped} />}
         {tab === 'home' && <Overview games={activeGames} reports={study.reports} drills={drills} coach={coach} onboarding={study.onboarding} attempts={study.attempts}
           onOnboarding={onboarding => setStudy(previous => ({ ...previous, onboarding }))}
@@ -499,7 +506,7 @@ function App() {
       syncedAt={study.syncedAt} others={Object.keys(study.profiles).map(key => key.slice(1))} busy={syncing || !!job}
       onSync={() => syncAccount(study.username, true)} onSwitch={name => syncAccount(name, true)}
       onChange={() => { setShowAccount(false); setShowImport(true) }} onClose={() => setShowAccount(false)} />}
-    {showImport && <ImportDialog username={study.username} onImport={importByName} onClose={() => setShowImport(false)} />}
+    {showImport && <ImportDialog username={study.username} onImport={importByName} onAnalysis={() => { setShowImport(false); navigate('analysis') }} onClose={() => setShowImport(false)} />}
   </div></Preferences.Provider>
 }
 

@@ -237,7 +237,7 @@ export function Empty({ icon: Icon, title, text, action, onAction, children }) {
     <div className="actions"><button className="button primary" onClick={onAction}>{action}</button>{children}</div></div>
 }
 
-export function ImportDialog({ username, onImport, onClose }) {
+export function ImportDialog({ username, onImport, onAnalysis, onClose }) {
   const [name, setName] = useState(username)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -260,6 +260,7 @@ export function ImportDialog({ username, onImport, onClose }) {
       <div className="section-head"><div className="stat-icon"><ArrowDownToLine size={20} /></div>
         <button className="icon-button" type="button" onClick={onClose} aria-label={t('Close')} disabled={busy}><X size={21} /></button>
       </div>
+      <button type="button" className="button secondary" disabled={busy} onClick={onAnalysis}>{t('PGN and Lichess')}</button>
       <h2>{t('Import from Chess.com')}</h2>
       <p>{t('Enter your public username to save the account, load its stats, and import up to 25 recent finished games.')}</p>
       <label htmlFor="username">{t('Chess.com username')}</label>

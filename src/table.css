@@ -244,3 +244,12 @@ dialog .actions { margin-top: 16px; }
 .endgame-catalog .lesson-meta, .endgame-catalog .topic-label { font-size: .95rem; }
 .endgame-catalog .lesson-card p, .endgame-catalog .lesson-link, .endgame-catalog .theme-tile small { font-size: 1.05rem; }
 .endgame-catalog .theme-tile strong { font-size: 1.2rem; }
+
+.analysis-tracker { display:flex; align-items:center; gap:12px 20px; flex-wrap:wrap; margin-bottom:16px; }
+.analysis-tracker form,.tracker-games { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.analysis-page :is(input:not([type=file]),textarea,select) { font:inherit; color:inherit; background:var(--panel); border:var(--rule); border-radius:6px; padding:8px; max-width:100%; }
+.analysis-import { display:grid; gap:10px; }
+.analysis-import textarea { width:100%; min-height:65px; resize:vertical; }
+.analysis-file { position:relative; overflow:hidden; }
+.analysis-file input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.analysis-file:focus-within { outline:2px solid currentColor; }

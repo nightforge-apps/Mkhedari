@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 
-// Fair play: Stockfish only ever looks at games that are finished and verifiably came from Chess.com
-// (or the built-in sample). There is no way to feed it a position from a game that is still being played.
+// Verify Chess.com reports and practice positions against finished archived games.
 
 const origin = 'https://api.chess.com'
 const finished = ['1-0', '0-1', '1/2-1/2']
