@@ -33,7 +33,7 @@ Keyboard shortcuts: **Ctrl+1** to **Ctrl+7** switch sections, **Ctrl+K** searche
 
 Install version 0.1.1 or later once using the Windows installer. For future releases, choose **Check for updates** in the sidebar, then **Download update** and **Restart and update**. Your saved study progress carries over. The portable copy can't replace itself: **Check for updates** tells you when a newer version is out and opens its download page. Source builds update with git.
 
-To ship an update, increase the version in `package.json` and run `corepack pnpm dist`. Create a stable release with the matching `v<version>` tag in [Mkhedari on GitHub](https://github.com/giorgigorokhovi17/Mkhedari). Attach `latest.yml`, `Mkhedari-Setup-<version>.exe`, and its `.blockmap` from the same build. Publish the release after all files are attached. You can also attach the portable `.exe` as a separate download.
+To ship an update, increase the version in `package.json` and run `corepack pnpm dist`. Create a stable release with the matching `v<version>` tag in [Mkhedari on GitHub](https://github.com/nightforge-apps/Mkhedari). Attach `latest.yml`, `Mkhedari-Setup-<version>.exe`, and its `.blockmap` from the same build. Publish the release after all files are attached. You can also attach the portable `.exe` as a separate download.
 
 ## Settings
 

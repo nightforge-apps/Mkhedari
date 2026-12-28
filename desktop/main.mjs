@@ -80,7 +80,7 @@ async function fetchAvatar(url) {
 
 // Study progress (tracked account, games, reviews) lives in a JSON file in the profile folder.
 const studyFile = () => join(app.getPath('userData'), 'study.json')
-const releasesUrl = 'https://github.com/giorgigorokhovi17/Mkhedari/releases'
+const releasesUrl = 'https://github.com/nightforge-apps/Mkhedari/releases'
 
 function loadStudyText() {
   for (const file of [studyFile(), studyFile() + '.bak']) {

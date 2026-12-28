@@ -1,6 +1,6 @@
 {
   "name": "chess-study",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
@@ -35,7 +35,7 @@
     "copyright": "GPL-3.0-only",
     "publish": {
       "provider": "github",
-      "owner": "giorgigorokhovi17",
+      "owner": "nightforge-apps",
       "repo": "Mkhedari"
     },
     "directories": {
