@@ -4,7 +4,7 @@ import { t, tn } from './i18n.mjs'
 
 const ratingNames = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', daily: 'Daily' }
 
-function timeAgo(time) {
+export function timeAgo(time) {
   if (!time) return t('never')
   const minutes = Math.round((Date.now() - time) / 60000)
   if (minutes < 1) return t('just now')

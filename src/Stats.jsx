@@ -1,6 +1,7 @@
 import React from 'react'
 import { RefreshCw, UserRound } from 'lucide-react'
 import { Avatar } from './Account.jsx'
+import { MixPanel } from './Home.jsx'
 import { Empty, PageTitle, capitalize } from './Overview.jsx'
 import { puzzleRecord, puzzleTracks, trackPuzzleRecord } from './puzzle-data.mjs'
 import { endgames, trainingFocus } from './study-data.mjs'
@@ -133,6 +134,7 @@ export function PlayerStats({ study, coach, drills, busy, onConnect, onSync, onM
             })} />}
         </section>
       </div>
+      <MixPanel drills={positions} puzzleThemes={puzzles.themes} />
       <section className="panel section-panel">
         <div className="section-head"><h2>{t('Study progress')}</h2></div>
         <MetricList className="stats-study-fields" items={[

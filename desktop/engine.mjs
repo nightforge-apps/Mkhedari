@@ -68,7 +68,7 @@ export class Engine {
       const variation = message.match(/\bpv ((?:[a-h][1-8][a-h][1-8][qrbn]? ?)+)$/)
       if (!score || !variation || /\b(?:upperbound|lowerbound)\b/.test(message)) return undefined
       const rank = Number(message.match(/\bmultipv (\d+)/)?.[1] || 1)
-      lines.set(rank, { type: score[1], value: Number(score[2]), pv: variation[1].trim().split(' ') })
+      lines.set(rank, { type: score[1], value: Number(score[2]), depth: Number(message.match(/\bdepth (\d+)/)?.[1] || 0), pv: variation[1].trim().split(' ') })
       return undefined
     }, Math.max(15000, nodes / 25))
     return [...lines.entries()].sort(([first], [second]) => first - second).map(([, line]) => line)

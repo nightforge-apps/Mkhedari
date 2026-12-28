@@ -39,13 +39,14 @@ To ship an update, increase the version in `package.json` and run `corepack pnpm
 
 Mkhedari speaks Georgian (default), English, and Russian. Switch with the ქარ / EN / РУ buttons in the title bar or under Settings → General. Translations live in `src/locales/`; `node scripts/i18n-keys.mjs` lists any missing strings, and the tests fail if a language misses one.
 
-Open **Settings** from the gear at the bottom of the sidebar or press **Ctrl+,**. **General** holds language, training and sound. **Visual** has eight themes (Ember, Ocean, Aurora, Amethyst, Rosé, Nord, Sand and Mono), each with a dark and a light version, plus a pure black background for OLED screens, accent colours and layout options. **Board** shows every board style and piece set as a preview card, with coordinates, arrows, animation and puzzle orientation. Settings stay the same when you switch accounts, and each card can be reset on its own. Press **Ctrl+K** to search your games.
+Open **Settings** from the gear at the bottom of the sidebar or press **Ctrl+,**. **General** holds language, training and sound. **Visual** has nine themes (Gold, Ember, Ocean, Aurora, Amethyst, Rosé, Nord, Sand and Mono), each with a dark and a light version, plus a pure black background for OLED screens, accent colours and layout options. **Board** shows every board style and piece set as a preview card, with coordinates, arrows, animation and puzzle orientation. Settings stay the same when you switch accounts, and each card can be reset on its own. Press **Ctrl+K** to search your games.
 
 ## Fair play and security
 
 Mkhedari is a study tool for finished games. It is built so it cannot help during a game you are playing.
 
 - **Analysis board.** Play both colors with live Stockfish feedback, import a PGN from text or a file, or open recent finished games from a public Lichess account. Step through the moves or try a different continuation. Imported PGNs and the last Lichess sync are saved locally.
+- **Game report.** Accuracy for both players, an evaluation graph with the key moves marked, a count of every move grade, and accuracy in the opening, middlegame and endgame. **Start review** steps through the game with a verdict, the best line and an explanation for each move. Play your own move on the board to have Stockfish grade it, or open **Engine** for its three best lines.
 - **Chess.com review.** Full-game reports and practice positions use finished games verified against the public archive or the built-in sample.
 - **Read-only, public data.** The app reads Chess.com's public Published-Data API, one request at a time. It never signs in, never stores a password, never plays or sends moves, and never contacts the Chess.com website. Mkhedari is not affiliated with Chess.com.
 - **Locked-down app.** The installed app has no DevTools or menu, refuses remote-debugging and inspector flags, denies all browser permissions (camera, microphone, notifications, and so on), blocks navigation, new windows, and webviews, and runs its page sandboxed with context isolation. Electron fuses disable `NODE_OPTIONS` and `--inspect`, and the app loads only from its packaged archive.
@@ -57,7 +58,7 @@ Using engine help in a game you are playing breaks [Chess.com's Fair Play Policy
 - Replay a whole game with an evaluation for each move. Jump to the largest turning points and compare the moves and likely replies on the board.
 - Retry key positions with optional hints. Solved positions return on a spaced schedule, and missed positions come back sooner.
 - See which themes repeat across your games and which openings you have played most often.
-- Follow a daily plan based on your Chess.com ratings, recent time controls, game reviews, and puzzle results. Without an account, choose your experience on the Overview. New players start with **Learn chess** and easy puzzles, while experienced players get practice for their main time control and recurring mistakes.
+- **Home** shows your next game to review, recent games with their accuracy, a quick local game, your puzzle rating and streak, a position to practise, and your training over the last week. Set your level in Settings to match puzzles to it when you have no account.
 - Learn piece movement, captures, check, checkmate, stalemate, special moves, and opening principles through fixed board exercises. Each lesson finishes with three related puzzles.
 - Solve 4,400 rated Lichess puzzles in Mix, Rapid, Blitz, and Bullet tracks, or choose a phase or tactic. Each track adapts separately. Rapid favors deeper calculation, Blitz marks late solves against a soft 40-second target, and Bullet counts a miss after 12 seconds by default. Timers can be adjusted or disabled in Settings.
 - Choose an opening in **Library** to open its course in **Lessons**. Recommendations use your imported games and study level. Each course groups its variations into chapters and saves progress separately for White and Black.
@@ -70,9 +71,9 @@ An import finds up to 25 recent standard games across the six newest available a
 
 **Stats** shows the tracked Chess.com profile, current and best game ratings, game results, the puzzle rating range, and Puzzle Rush scores where available. It also shows your Mkhedari puzzle rating and study progress. Chess.com’s public stats usually report the puzzle rating range instead of the current puzzle rating.
 
-**Analysis depth** in Settings sets how far Stockfish searches: Fast (about 10 seconds a game), Normal (about 25 seconds) or Deep (about a minute). The engine scans every position with a node budget, then checks your moves that it rates below best, and any sacrifices, again much deeper. It returns up to five confirmed turning points. A move is brilliant when it is the engine’s choice, gives up material that cannot be safely taken, and you are not already lost, as on Chess.com. Its themes are based on the engine lines and board state.
+**Analysis depth** in Settings sets how far Stockfish searches: Fast (about 10 seconds a game), Normal (about 25 seconds) or Deep (about a minute). The engine scans every position with a node budget, then checks your moves that it rates below best, and any sacrifices, again much deeper. It returns up to five confirmed turning points. A move is brilliant when it is the engine’s choice, gives up material that cannot be safely taken, and you are not already lost, as on Chess.com. A move is great when it is the engine’s choice and every other move is clearly worse. Finding great moves adds a few seconds. Its themes are based on the engine lines and board state.
 
-The coach starts puzzle placement near the applicable game rating plus 250 points, bounded to 600–2,600. A current Chess.com tactics rating, when available, adjusts that estimate by up to 75 points. The first ten distinct puzzles use a faster update rate. Chess.com and Mkhedari puzzle ratings remain separate.
+Puzzle placement starts near the applicable game rating plus 250 points, bounded to 600–2,600. A current Chess.com tactics rating, when available, adjusts that estimate by up to 75 points. The first ten distinct puzzles use a faster update rate. Chess.com and Mkhedari puzzle ratings remain separate.
 
 ## Checks
 

@@ -47,10 +47,14 @@ test('moves the old light/dark choice and accents into themes', () => {
   const ui = readSettings({ interface: { theme: 'light', accent: 'mint' } }).interface
   assert.equal(ui.mode, 'light')
   assert.equal(ui.accent, 'green')
-  assert.equal(ui.palette, 'nord')
+  assert.equal(ui.palette, 'gold')
   assert.equal(readSettings({ interface: { theme: 'dark', accent: 'lavender' } }).interface.accent, 'theme')
   assert.equal(readSettings({ interface: { palette: 'mono', pureBlack: true } }).interface.pureBlack, true)
-  assert.equal(readSettings({ interface: { palette: 'neon' } }).interface.palette, 'nord')
+  assert.equal(readSettings({ interface: { palette: 'neon' } }).interface.palette, 'gold')
+  // Nord was the default before the current look. Saved back then it moves to Gold; chosen since, it stays.
+  assert.equal(readSettings({ interface: { mode: 'dark', palette: 'nord' } }).interface.palette, 'gold')
+  assert.equal(readSettings({ interface: { mode: 'dark', palette: 'nord', look: 2 } }).interface.palette, 'nord')
+  assert.equal(readSettings({ interface: { mode: 'dark', palette: 'ocean' } }).interface.palette, 'ocean')
 })
 
 test('the theme accent follows the palette and gets darker in light mode', () => {

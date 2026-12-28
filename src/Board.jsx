@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { Chess } from 'chess.js'
-import { ClassIcon } from './classes.jsx'
+import { ClassIcon, moveClasses } from './classes.jsx'
 import { playSound, usePreferences } from './preferences.jsx'
 import { t } from './i18n.mjs'
 
 const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 const assets = import.meta.env.BASE_URL
-const pieceImage = (piece, set) => assets + 'pieces/' + set + '/' + piece.color + piece.type.toUpperCase() + '.svg'
+export const pieceImage = (piece, set) => assets + 'pieces/' + set + '/' + piece.color + piece.type.toUpperCase() + '.svg'
 
 function squareXY(square, orientation) {
   const file = square.charCodeAt(0) - 97
@@ -78,7 +78,7 @@ export function MiniBoard({ fen, move, orientation = 'w' }) {
   </span>
 }
 
-export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Chessboard', arrows = [], badge = null, highlights = [], targets = [] }) {
+export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Chessboard', arrows = [], badge = null, tint = null, highlights = [], targets = [] }) {
   const preferences = usePreferences()
   const options = preferences.board
   const set = preferences.pieces.set
@@ -213,7 +213,7 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
   const promoting = onMove && promotion?.fen === fen ? promotion : null
   const promoteXY = promoting ? squareXY(promoting.to, orientation) : null
 
-  return <div className={'board-frame coordinates-' + options.coordinates}>
+  return <div className={'board-frame coordinates-' + options.coordinates + (tint ? ' tinted' : '')} style={tint ? { '--tint': moveClasses[tint].color } : undefined}>
     <div className={'board-area' + (onMove ? ' interactive' : '') + (drag?.moved ? ' dragging' : '')} ref={area}
       onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}
       onPointerCancel={() => setDrag(null)} onContextMenu={event => event.preventDefault()}>

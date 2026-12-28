@@ -5,20 +5,20 @@
   --h: 252; --c: 0.014; --ah: 232; --ac: 0.07; --al: 0.78;
   color-scheme: dark;
   --n: oklch(0 calc(var(--c) * 0.9) var(--h));
-  --bg: oklch(0.13 calc(var(--c) * 0.6) var(--h));
-  --chrome: oklch(0.175 var(--c) var(--h));
-  --workspace: oklch(0.165 var(--c) var(--h));
+  --bg: oklch(0.262 var(--c) var(--h));
+  --chrome: oklch(0.262 var(--c) var(--h));
+  --workspace: oklch(0.302 var(--c) var(--h));
   --workspace-top: oklch(0.245 calc(var(--c) * 1.2) var(--h));
-  --panel: oklch(0.205 var(--c) var(--h));
-  --panel-raised: oklch(0.235 var(--c) var(--h));
-  --surface: oklch(0.245 var(--c) var(--h));
-  --surface-hover: oklch(0.275 var(--c) var(--h));
-  --surface-strong: oklch(0.31 calc(var(--c) * 1.2) var(--h));
-  --border: oklch(0.27 var(--c) var(--h));
-  --border-strong: oklch(0.37 var(--c) var(--h));
+  --panel: oklch(0.262 var(--c) var(--h));
+  --panel-raised: oklch(0.29 var(--c) var(--h));
+  --surface: oklch(0.305 var(--c) var(--h));
+  --surface-hover: oklch(0.345 var(--c) var(--h));
+  --surface-strong: oklch(0.385 calc(var(--c) * 1.2) var(--h));
+  --border: oklch(0.345 var(--c) var(--h));
+  --border-strong: oklch(0.44 var(--c) var(--h));
   --text: oklch(0.965 calc(var(--c) * 0.3) var(--h));
-  --muted: oklch(0.76 calc(var(--c) * 0.8) var(--h));
-  --dim: oklch(0.70 calc(var(--c) * 0.8) var(--h));
+  --muted: oklch(0.82 calc(var(--c) * 0.8) var(--h));
+  --dim: oklch(0.755 calc(var(--c) * 0.8) var(--h));
   --accent: oklch(var(--al) var(--ac) var(--ah));
   --accent-hover: oklch(calc(var(--al) + 0.05) var(--ac) var(--ah));
   --accent-dark: oklch(0.17 calc(var(--ac) * 0.3) var(--ah));
@@ -26,12 +26,12 @@
   --border-accent: color-mix(in srgb, var(--accent) 35%, var(--border));
   --focus: var(--accent);
   --tile-neutral: var(--muted);
-  --green: oklch(0.82 0.09 165); --good-surface: color-mix(in srgb, var(--green) 14%, var(--panel)); --good-border: color-mix(in srgb, var(--green) 40%, var(--panel));
+  --green: oklch(0.76 0.13 135); --good-surface: color-mix(in srgb, var(--green) 14%, var(--panel)); --good-border: color-mix(in srgb, var(--green) 40%, var(--panel));
   --warning: oklch(0.86 0.11 85); --warning-surface: color-mix(in srgb, var(--warning) 14%, var(--panel));
   --error-text: oklch(0.8 0.1 10); --error-surface: color-mix(in srgb, var(--error-text) 14%, var(--panel)); --error-border: color-mix(in srgb, var(--error-text) 40%, var(--panel));
   --title-badge: #b33a3a;
   --hero-wash: transparent; --hero-base: var(--panel);
-  --scrollbar: oklch(0.38 var(--c) var(--h));
+  --scrollbar: oklch(0.45 var(--c) var(--h));
   --shadow: #0007; --deep-shadow: #000a; --overlay: #000000b8;
   --ink: #1f2024; --white: #fff; --mask: #000; --eval-light: #f1f1ef; --eval-dark: #3a3b3f;
   --square-light: #ecd9b9; --square-dark: #966c4b;
@@ -45,9 +45,9 @@
   --promotion-bg: #f3f2ef; --promotion-hover: #e2ded6; --promotion-control: #e8e6e1;
   --piece-ms: 175ms;
   --class-on-color: #130e17;
-  --move-brilliant: #26c2a3; --move-best: #81b64c; --move-excellent: #7fb24f; --move-good: #77a58b;
-  --move-book: #a88764; --move-forced: #8f9aa6; --move-inaccuracy: #f2be3f; --move-mistake: #e7892e;
-  --move-miss: #ee6d58; --move-blunder: #d4423b;
+  --move-brilliant: #b18af0; --move-great: #6fa8ec; --move-best: #81b64c; --move-excellent: #7fb24f; --move-good: #77a58b;
+  --move-book: #cfa95c; --move-forced: #a3adb8; --move-inaccuracy: #f2be3f; --move-mistake: #e7892e;
+  --move-miss: #ee6d58; --move-blunder: #ee5f55;
 }
 :root[data-pure-black='true']:not([data-theme='light']) {
   --bg: #000; --chrome: oklch(0.12 calc(var(--c) * 0.7) var(--h)); --workspace: #000;
@@ -73,11 +73,11 @@
   --accent-hover: oklch(calc(var(--al) - 0.06) var(--ac) var(--ah));
   --accent-dark: #fff;
   --accent-text: oklch(0.42 var(--ac) var(--ah));
-    --green: oklch(0.45 0.1 160); --warning: oklch(0.5 0.11 70); --error-text: oklch(0.45 0.14 15);
+    --green: oklch(0.47 0.12 138); --warning: oklch(0.5 0.11 70); --error-text: oklch(0.45 0.14 15);
   --scrollbar: oklch(0.75 var(--c) var(--h));
   --shadow: #2116311f; --deep-shadow: #24163844; --overlay: #0000004d;
   --class-on-color: #fff;
-  --move-brilliant: #086857; --move-best: #426822; --move-excellent: #466b26; --move-good: #35674c;
+  --move-brilliant: #7139b0; --move-great: #2563a8; --move-best: #426822; --move-excellent: #466b26; --move-good: #35674c;
   --move-book: #715231; --move-forced: #516272; --move-inaccuracy: #785711; --move-mistake: #8b4612;
   --move-miss: #953c2b; --move-blunder: #9c2828;
 }

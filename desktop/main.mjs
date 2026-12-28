@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import electronUpdater from 'electron-updater'
 import { fetchProfile, importGames } from './import.mjs'
-import { analyzeGame, analyzePosition, closePracticeEngine, evaluateMove } from './analyze.mjs'
+import { analyzeGame, analyzePosition, closePracticeEngine, engineLines, evaluateMove } from './analyze.mjs'
 import { FairPlay } from './fairplay.mjs'
 import { createUpdates } from './updates.mjs'
 import { donationUrl } from './donation.mjs'
@@ -344,6 +344,10 @@ app.whenReady().then(() => {
     if (event.sender !== window?.webContents || typeof fen !== 'string' || !fenPattern.test(fen)
       || (uci !== undefined && (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)))) throw new Error('Invalid move.')
     return analyzePosition(fen, uci)
+  })
+  ipcMain.handle('study:engine-lines', (event, fen) => {
+    if (event.sender !== window?.webContents || typeof fen !== 'string' || !fenPattern.test(fen)) throw new Error('Invalid position.')
+    return engineLines(fen)
   })
   ipcMain.handle('study:check-move', async (event, fen, uci, pgn) => {
     if (event.sender !== window?.webContents) throw new Error('Unexpected sender.')

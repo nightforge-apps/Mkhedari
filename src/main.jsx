@@ -1,9 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDownToLine, BookOpen, ChartNoAxesColumnIncreasing, Crown, Heart, History, House, Menu, Moon, Swords, Puzzle, Search, Settings as Gear, Sun, Target, X } from 'lucide-react'
+import { ArrowDownToLine, Heart, Menu, Moon, Search, Settings as Gear, Sun, Swords, X } from 'lucide-react'
 import { orderedDrills, sample, schedule } from './study-data.mjs'
-import { Overview, Games, ImportDialog, Empty, PageTitle, modeName, outcomeName, versus } from './Overview.jsx'
-import { Review, Practice, PracticeMenu, PracticeWaiting, Openings, Endgames } from './Study.jsx'
+import { Games, ImportDialog, versus } from './Overview.jsx'
+import { Home } from './Home.jsx'
+import { Review } from './Review.jsx'
+import { NavIcon } from './nav-icons.jsx'
+import { Practice, PracticeMenu, PracticeWaiting, Openings, Endgames } from './Study.jsx'
 import { AccountCard, AccountDialog } from './Account.jsx'
 import { PuzzleHome, PuzzleSession } from './Puzzles.jsx'
 import { UpdatesButton } from './Updates.jsx'
@@ -23,18 +26,19 @@ import { newMatch, updateMatch } from './local-match.mjs'
 import './style.css'
 import './shell.css'
 import './table.css'
+import './lumen.css'
 
 const storageKey = 'chess-study-v1'
 const navigation = [
-  { id: 'home', label: 'Overview', icon: House },
-  { id: 'games', label: 'Your games', icon: History },
-  { id: 'practice', label: 'Practice', icon: Target },
-  { id: 'puzzles', label: 'Puzzles', icon: Puzzle },
-  { id: 'openings', label: 'Openings', icon: BookOpen },
-  { id: 'endgames', label: 'Endgames', icon: Crown },
-  { id: 'stats', label: 'Stats', icon: ChartNoAxesColumnIncreasing },
-  { id: 'play', label: 'Local game', icon: Swords },
-  { id: 'analysis', label: 'Analysis board', icon: Search }
+  { id: 'home', label: 'Home' },
+  { id: 'games', label: 'Your games' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'puzzles', label: 'Puzzles' },
+  { id: 'openings', label: 'Openings' },
+  { id: 'endgames', label: 'Endgames' },
+  { id: 'stats', label: 'Stats' },
+  { id: 'play', label: 'Local game' },
+  { id: 'analysis', label: 'Analysis board' }
 ]
 function readStudy() {
   // The save file is the source of truth; older versions kept everything in localStorage.
@@ -396,7 +400,6 @@ function App() {
     setStudy(previous => ({ ...previous, settings: readSettings({ ...previous.settings, interface: { ...previous.settings.interface, ...values } }) }))
   }
   const shownMode = settings.interface.mode === 'system' ? (systemDark ? 'dark' : 'light') : settings.interface.mode
-  const recentGames = study.games.slice(0, 3)
 
   return <Preferences.Provider value={settings}><div className="app-shell">
     <TitleBar menuOpen={menuOpen} toggleMenu={() => setMenuOpen(open => !open)} onPlay={() => navigate('play')}
@@ -406,20 +409,13 @@ function App() {
     <div className={'layout' + (menuOpen ? ' menu-open' : '')}>
     <aside className="sidebar" id="navigation-panel">
       <div className="sidebar-browse">
-        <nav aria-label={t('Main navigation')}>{navigation.map(({ id, label, icon: Icon }, index) =>
+        <nav aria-label={t('Main navigation')}>{navigation.map(({ id, label }, index) =>
           <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => navigate(id)}
             title={t(label) + ' (Ctrl+' + (index + 1) + ')'}
-            aria-label={t(label)} aria-current={tab === id ? 'page' : undefined}><Icon size={18} /><span>{t(label)}</span>
+            aria-label={t(label)} aria-current={tab === id ? 'page' : undefined}><NavIcon id={id} /><span>{t(label)}</span>
             {id === 'practice' && due > 0 && <span className="nav-count">{due}</span>}
           </button>
         )}</nav>
-        {recentGames.length > 0 && <div className="side-recent" role="group" aria-label={t('Recent games')}>
-          {recentGames.map(game => <button key={game.id} className={'side-game' + (game.id === gameId ? ' active' : '')} onClick={() => openGame(game)} title={versus(game)}>
-            <span className={'side-game-art ' + game.color} aria-hidden="true">{game.color === 'w' ? '♘' : '♞'}</span>
-            <span className="side-game-text"><strong>{versus(game)}</strong>
-              <small>{modeName(game.timeClass)} · {outcomeName(game.outcome)}{study.reports[game.id] ? ' · ' + t('Analyzed') : ''}</small></span>
-          </button>)}
-        </div>}
       </div>
       <AccountCard username={study.username} account={study.account} onOpen={() => setShowAccount(true)}
         gameCount={study.games.filter(game => game.timeClass !== 'sample').length} />
@@ -446,15 +442,14 @@ function App() {
           saveAccount={lichess => setStudy(previous => ({ ...previous, lichess }))}
           saveGame={game => setStudy(previous => ({ ...previous, customGames: [game, ...(previous.customGames || []).filter(item => item.pgn !== game.pgn)] }))} />}
         {tab === 'play' && <LocalPlay match={match} dispatch={dispatchMatch} flipped={boardFlipped} setFlipped={setBoardFlipped} />}
-        {tab === 'home' && <Overview games={activeGames} reports={study.reports} drills={drills} coach={coach} onboarding={study.onboarding} attempts={study.attempts}
-          onOnboarding={onboarding => setStudy(previous => ({ ...previous, onboarding }))}
-          due={due} username={study.username} onImport={() => setShowImport(true)} onSample={trySample}
-          onGames={() => navigate('games')} onGame={openGame} onPractice={() => navigate('practice')} onCoachPractice={openCoachPractice}
-          onOpenings={() => navigate('openings')} onLesson={openLesson}
-          puzzles={study.puzzles} completed={study.completed} account={study.account} onStats={() => navigate('stats')}
-          onPuzzles={openPuzzles} />}
+        {tab === 'home' && <Home games={activeGames} reports={study.reports} drills={drills} due={due} attempts={study.attempts} coach={coach}
+          username={study.username} account={study.account} puzzles={study.puzzles} job={job} syncing={syncing}
+          onImport={importByName} onAnalysis={() => navigate('analysis')} onSample={trySample} onGames={() => navigate('games')} onGame={openGame}
+          onAnalyze={game => { openGame(game); void runAnalysis([game]) }} onManage={() => setShowAccount(true)} onSync={() => syncAccount(study.username)}
+          onPlay={minutes => { dispatchMatch({ type: 'new', minutes, now: Date.now() }); navigate('play') }}
+          onPractice={() => navigate('practice')} onDrill={openDrill} onPuzzles={openPuzzles} />}
         {tab === 'games' && (currentGame
-          ? <Review key={currentGame.id} game={currentGame} report={study.reports[currentGame.id] || currentGame.report}
+          ? <Review key={currentGame.id} game={currentGame} account={study.account} report={study.reports[currentGame.id] || currentGame.report}
             favorite={favorites.some(entry => entry.id === currentGame.id)} onFavorite={() => toggleFavoriteGame(currentGame)}
             onExport={() => exportFavorites([favorites.find(entry => entry.id === currentGame.id) || currentGame])}
             progress={job?.id === currentGame.id ? progress : null} busy={!!job}

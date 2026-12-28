@@ -1,4 +1,5 @@
 import React from 'react'
+import { whiteShare } from './game-report.mjs'
 import { t } from './i18n.mjs'
 
 export function scoreLabel(score, color) {
@@ -7,13 +8,6 @@ export function scoreLabel(score, color) {
   if (score.type === 'mate') return (value < 0 ? '−' : '') + 'M' + Math.abs(value)
   if (!value) return '0.0'
   return (value > 0 ? '+' : '−') + (Math.abs(value) / 100).toFixed(2)
-}
-
-// White's share of the evaluation bar, 0–100.
-function whiteShare(score) {
-  if (!score) return 50
-  if (score.type === 'mate') return score.value > 0 ? 100 : score.value < 0 ? 0 : 50
-  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * score.value)) - 1)
 }
 
 export function EvalBar({ score, orientation }) {

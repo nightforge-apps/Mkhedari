@@ -100,7 +100,7 @@ test('review dates increase with successful repetitions and reset after a miss',
 
 test('labels every move and explains the blunder', async () => {
   const report = await analyzeGame(sample.pgn, 'b')
-  assert.equal(report.version, 3)
+  assert.equal(report.version, 4)
   assert.equal(report.moves.length, 7)
   const blunder = report.moves.find(move => move.san === 'Nf6')
   assert.equal(blunder.cls, 'blunder')

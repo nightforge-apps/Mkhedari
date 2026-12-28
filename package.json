@@ -1,6 +1,6 @@
 {
   "name": "chess-study",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
@@ -45,6 +45,7 @@
     "files": [
       "dist/**",
       "src/study-data.mjs",
+      "src/game-report.mjs",
       "desktop/**",
       "data/**",
       "build/icon.png",

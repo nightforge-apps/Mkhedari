@@ -149,11 +149,11 @@ h1 { font-size: clamp(1.6rem, 2.2vw, 1.95rem); font-weight: 600; letter-spacing:
   background: linear-gradient(var(--border), var(--border)) 0 calc(100% - 26px) / 100% 1px no-repeat;
 }
 .bar-column { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; }
-.bar-value { min-height: 18px; text-align: center; color: var(--dim); font-size: .74rem; font-variant-numeric: tabular-nums; }
-.bar { display: block; height: 4px; border-radius: 6px 6px 2px 2px; background: var(--surface-strong);  }
+.bar-value { flex: 0 0 auto; min-height: 18px; text-align: center; color: var(--dim); font-size: .74rem; font-variant-numeric: tabular-nums; }
+.bar { display: block; flex: 0 0 auto; height: 4px; border-radius: 6px 6px 2px 2px; background: var(--surface-strong);  }
 .bar.no-data { height: 4px; opacity: .35; border-radius: 3px; }
 .bar.today { background: var(--accent); }
-.bar-label { height: 26px; padding-top: 8px; text-align: center; color: var(--dim); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-label { flex: 0 0 auto; height: 26px; padding-top: 8px; text-align: center; color: var(--dim); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-column.current .bar-label { color: var(--text); font-weight: 600; }
 
 .mix-strip { display: flex; gap: 3px; height: 8px; margin-bottom: 24px; }

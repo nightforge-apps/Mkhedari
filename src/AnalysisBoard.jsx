@@ -2,7 +2,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
 import { ChevronLeft, ChevronRight, RefreshCw, Undo2 } from 'lucide-react'
 import { Board } from './Board.jsx'
-import { EvalBar, scoreLabel } from './EvalBar.jsx'
+import { ClassIcon } from './classes.jsx'
+import { EnginePanel, useEngineLines, useMoveFeedback } from './EnginePanel.jsx'
+import { EvalBar } from './EvalBar.jsx'
 import { PageTitle } from './Overview.jsx'
 import { t } from './i18n.mjs'
 
@@ -47,15 +49,13 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
   const { moves, ply, title, original } = session
   const [text, setText] = useState('')
   const [error, setError] = useState('')
-  const [feedback, setFeedback] = useState(null)
   const [flipped, setFlipped] = useState(false)
   const moveList = useRef(null)
   const positionPanel = useRef(null)
-  const evaluations = useRef(new Map())
   const last = moves[ply - 1]
   const fen = last?.after || moves[0]?.before || DEFAULT_POSITION
-  const evaluationKey = last ? last.before + ':' + last.lan : fen
-  const evaluation = feedback?.key === evaluationKey ? feedback : null
+  const evaluation = useMoveFeedback(fen, last)
+  const engine = useEngineLines(fen)
   const position = new Chess(fen)
   const orientation = flipped ? 'b' : 'w'
   const go = index => setSession(previous => ({ ...previous, ply: index }))
@@ -87,27 +87,6 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
       list.scrollTop = current.offsetTop + current.offsetHeight - list.clientHeight
     }
   }, [moves, ply])
-
-  useEffect(() => {
-    let active = true
-    const cache = evaluations.current
-    const timer = setTimeout(async () => {
-      try {
-        if (!cache.has(evaluationKey)) {
-          if (cache.size >= 512) cache.delete(cache.keys().next().value)
-          cache.set(evaluationKey, window.study.localPosition(last?.before || fen, last?.lan))
-        }
-        const { score, continuation, grade } = await cache.get(evaluationKey)
-        const best = grade ? new Chess(last.before).move(grade.best).san : null
-        const cls = !grade ? null : grade.best === last.lan ? 'best' : grade.good ? 'good' : grade.quality.toLowerCase()
-        if (active) setFeedback({ key: evaluationKey, score, continuation, best, cls })
-      } catch {
-        cache.delete(evaluationKey)
-        if (active) setFeedback({ key: evaluationKey, error: true })
-      }
-    }, cache.has(evaluationKey) ? 0 : 180)
-    return () => { active = false; clearTimeout(timer) }
-  }, [evaluationKey, fen, last])
 
   function play(move) {
     if (moves[ply]?.lan === move.lan) {
@@ -158,7 +137,8 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
         <div className="board-with-eval">
           <EvalBar score={evaluation?.score} orientation={orientation} />
           <Board fen={fen} orientation={orientation} last={last ? [last.from, last.to] : []}
-            badge={evaluation?.cls ? { square: last.to, cls: evaluation.cls } : null}
+            badge={last && evaluation?.cls ? { square: last.to, cls: evaluation.cls } : null} tint={last && evaluation?.cls}
+            arrows={engine?.lines?.length ? [{ from: engine.lines[0].moves[0].slice(0, 2), to: engine.lines[0].moves[0].slice(2, 4) }] : []}
             onMove={position.isGameOver() ? undefined : play} />
         </div>
         <div className="match-tools">
@@ -172,12 +152,9 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
       </div>
       <div className="match-details">
         <section className="match-sheet" aria-live="polite">
-          <div className="section-head"><h2>Stockfish</h2>{evaluation?.score && <strong>{scoreLabel(evaluation.score, 'w')}</strong>}</div>
-          {!evaluation ? <p>{t('Evaluating position…')}</p> : evaluation.error ? <p>{t('Move analysis failed.')}</p> : <>
-            {last && <p><strong>{last.san} · {t(moveQuality[evaluation.cls])}</strong></p>}
-            {last && evaluation.best !== last.san && <p>{t('Best was {move}.', { move: evaluation.best })}</p>}
-            {!!evaluation.continuation.length && <p>{t('Best continuation')} <strong>{evaluation.continuation.join(' ')}</strong></p>}
-          </>}
+          {last && evaluation?.cls && <p className="analysis-grade"><ClassIcon cls={evaluation.cls} size={22} /><strong>{last.san} · {t(moveQuality[evaluation.cls])}</strong>
+            {evaluation.best !== last.san && <span>{t('Best was {move}.', { move: evaluation.best })}</span>}</p>}
+          <EnginePanel fen={fen} engine={engine} onPlay={([uci]) => play(new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }))} />
         </section>
         <section className="match-sheet"><div className="section-head"><h2>{title || t('Moves')}</h2>
           <button className="button ghost" onClick={() => setSession({ moves: [], ply: 0 })}>{t('New game')}</button></div>

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('study', {
   analyze: (pgn, color, depth) => ipcRenderer.invoke('study:analyze', pgn, color, depth),
   profile: username => ipcRenderer.invoke('study:profile', username),
   localPosition: (fen, move) => ipcRenderer.invoke('study:local-position', fen, move),
+  engineLines: fen => ipcRenderer.invoke('study:engine-lines', fen),
   lichess: name => ipcRenderer.invoke('study:lichess', name),
   checkMove: (fen, uci, pgn) => ipcRenderer.invoke('study:check-move', fen, uci, pgn),
   updates: {

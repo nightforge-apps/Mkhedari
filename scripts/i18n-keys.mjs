@@ -44,11 +44,11 @@ const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1)
 const lessonText = lesson => [lesson.name, lesson.description, lesson.summary, lesson.category,
   ...Object.values(lesson.notes || {}), ...(lesson.exercises || []).map(step => step.note)]
 
-// Move explanations are built from templates outside t() calls: every sentence in explain.mjs, and
+// Move explanations are built from templates outside t() calls: every sentence in explain.mjs and game-report.mjs, and
 // section titles and points written as `title: '…'`, `text: '…'` or moveSection(…, '…') in the screens.
 function explanationKeys() {
   const keys = new Set()
-  const explain = readFileSync(new URL('explain.mjs', source), 'utf8').replace(/^\s*\/\/.*$/gm, '')
+  const explain = ['explain.mjs', 'game-report.mjs'].map(file => readFileSync(new URL(file, source), 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '')
   for (const [, literal] of explain.matchAll(/'((?:[^'\\]|\\.)*)'/g)) {
     if (/^[A-Z{]/.test(literal) && / /.test(literal) && /[a-z]/.test(literal.replace(/\{[^}]*\}/g, ''))) keys.add(literal)
   }
@@ -88,32 +88,32 @@ export const externalKeys = [
   'True black in dark mode. Suits OLED screens.', 'Show only icons in the sidebar.', 'Fewer animations. Windows’ own setting is always respected.',
   'To analyze', 'never', 'Every endgame type, matched to your rating.', 'Opposition, races, and breakthroughs.',
   'Active rooks and cutting off the king.', 'Color complexes and passed pawns.', 'Forks and outposts.', 'Checks and mating nets.',
-  'Overview', 'Your games', 'Practice', 'Puzzles', 'Openings', 'Endgames', 'Stats', 'Settings',
+  'Home', 'Your games', 'Practice', 'Puzzles', 'Openings', 'Endgames', 'Stats', 'Settings',
   'Board', 'Pieces', 'Interface', 'Training', 'Board colors', 'Coordinates', 'Inside', 'Outside', 'Off', 'Highlight last move',
   'Show legal-move dots', 'Piece animation', 'Fast', 'Normal', 'Slow', 'Show board arrows and hint markers', 'Puzzle orientation',
   'Side to move', 'Always White', 'Piece set', 'Language', 'Interface theme', 'Accent color', 'UI scale', 'Compact sidebar',
   'Reduce motion', 'Play sounds', 'Volume', 'Daily puzzle goal', 'Use puzzle timers', 'Blitz timer', 'Bullet timer',
-  'Advance after a solved puzzle', 'Allow hints', 'Analysis depth', 'Deep', 'About 10 seconds a game. Good for a quick look at many games.', 'About 25 seconds a game. Catches most mistakes and brilliant moves.', 'About a minute a game. Searches much further and agrees most often with Chess.com.', 'Coach level', 'Main time control',
+  'Advance after a solved puzzle', 'Allow hints', 'Analysis depth', 'Deep', 'About 10 seconds a game. Good for a quick look at many games.', 'About 25 seconds a game. Catches most mistakes and brilliant moves.', 'About a minute a game. Searches much further and agrees most often with Chess.com.', 'Your level', 'Main time control',
   'Win', 'Loss', 'Draw', 'Study example', 'white', 'black', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'target',
   'Chessboard', 'Game position', 'Practice chessboard', 'Puzzle chessboard', 'Learn chess board', 'Endgame lesson chessboard',
   'Opening lesson chessboard', 'Opening line chessboard', 'Opponent’s move {move}', 'Settings preview chessboard', 'Piece set preview chessboard',
   'Opening setup', 'Other variations', 'Two Knights Defense', 'Evans Gambit', 'Giuoco Piano', 'Giuoco Pianissimo', 'Scotch Gambit',
-  'Brilliant', 'Best', 'Excellent', 'Good', 'Book', 'Forced', 'Inaccuracy', 'Mistake', 'Miss', 'Blunder',
-  '{move} is brilliant', '{move} is best', '{move} is excellent', '{move} is good', '{move} is a book move', '{move} is forced',
+  'Brilliant', 'Great', 'Best', 'Excellent', 'Good', 'Book', 'Forced', 'Inaccuracy', 'Mistake', 'Miss', 'Blunder',
+  '{move} is brilliant', '{move} is a great move', '{move} is best', '{move} is excellent', '{move} is good', '{move} is a book move', '{move} is forced',
   '{move} is an inaccuracy', '{move} is a mistake', '{move} is a missed chance', '{move} is a blunder',
-  'Best line', 'What happens next', 'Game move', 'Stronger line',
+  'Best line', 'What happens next', 'Your line', 'Engine line', 'Stronger line',
   'Location', 'Joined', 'Last active', 'Followers', 'League', 'Account', 'FIDE rating', 'Mode', 'Current', 'Wins', 'Losses',
   'Draws', 'Win rate', 'Current puzzle rating', 'Highest puzzle rating', 'Lowest puzzle rating', 'Best Puzzle Rush',
   'Daily Puzzle Rush', 'Highest lesson rating', 'Lowest lesson rating', 'Solved', 'Attempts', 'Solve rate', 'Mix streak',
   'Best streak', 'Games imported', 'Games analyzed', 'Practice positions', 'Positions due', 'Learn chess completed',
   'Openings completed', 'Endgames completed', 'Premium', 'Basic', 'Staff', 'Closed', 'Diamond', 'Gold', 'Platinum',
   'Chess960', 'King of the Hill', 'Three-check', 'Crazyhouse', 'Bughouse',
-  'Scanning positions', 'Checking key moves', 'Checking turning points', 'Starting Stockfish',
+  'Scanning positions', 'Checking key moves', 'Looking for great moves', 'Checking turning points', 'Starting Stockfish',
   'Compare the first opponent reply in each line, then replay the difference on the board.',
   'Look for a check that ends the game immediately.', 'Look for forcing checks that limit the king’s replies.',
   'Before committing, check every forcing reply near your king.',
   'Check what your opponent can capture after your move and whether you get enough material back.',
-  'Checkmate — the game is over.', 'This was the only legal move.', 'A known move from opening theory.',
+  'Checkmate — the game is over.', 'This was the only legal move.', 'The only move that works here. Everything else gives something away.', 'A known move from opening theory.',
   'Castling brings the king to safety and connects the rooks.', 'It checks the king and keeps the initiative.',
   'It develops a piece toward the center.', 'A strong sacrifice.', 'This is the move Stockfish picks in this position.',
   'A strong move, very close to the engine’s top choice.', 'A solid move that keeps the balance of the position.',

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import { isBookPosition } from './import.mjs'
+import { moveAccuracy } from '../src/game-report.mjs'
 
 // Move-by-move review: classifies every move in a game and explains it in plain language.
 
@@ -14,10 +15,6 @@ export function centipawns(score) {
 // Win probability (0–100) for the side the score belongs to.
 export function winPercent(score) {
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * centipawns(score))) - 1)
-}
-
-export function moveAccuracy(drop) {
-  return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * drop) - 3.1669))
 }
 
 function material(chess, color) {
@@ -79,13 +76,24 @@ function scoreText(score) {
   return (score.value >= 0 ? '+' : '−') + (Math.abs(score.value) / 100).toFixed(1)
 }
 
-function classify({ move, drop, best, before, after, inBook, legal, offered }) {
+// A best move is "great" when it was the only one that kept the result: every other move loses at least
+// this much win probability. Plain recaptures and positions that are already decided don't count.
+const greatMargin = 12
+export function greatCandidate(move, previous, line) {
+  if (line.pv[0] !== move.lan || (previous?.captured && previous.to === move.to)) return false
+  const chance = winPercent(line)
+  return chance > 12 && chance < 97 && new Chess(move.before).moves().length > 2
+}
+export const isGreat = (best, second) => !!second && winPercent(best) - winPercent(second) >= greatMargin
+
+function classify({ move, drop, best, before, after, inBook, legal, offered, great }) {
   if (legal === 1) return 'forced'
   if (inBook) return 'book'
   if (best === move.lan || drop <= 0.6) {
     // Like Chess.com, a sound sacrifice counts even when you are already winning, but not when lost.
     const notLost = winPercent(before) > 15
-    return notLost && drop <= 1.5 && offered ? 'brilliant' : 'best'
+    if (notLost && drop <= 1.5 && offered) return 'brilliant'
+    return great ? 'great' : 'best'
   }
   const matedBefore = before.type === 'mate' && before.value < 0
   if (after.type === 'mate' && after.value < 0 && !matedBefore) return 'blunder'
@@ -105,6 +113,7 @@ function explain({ move, cls, bestSan, bestPv, replyPv, before, after, offered }
   if (cls === 'forced') return 'This was the only legal move.'
   if (cls === 'book') return 'A known move from opening theory.'
 
+  if (cls === 'great') return 'The only move that works here. Everything else gives something away.'
   if (['brilliant', 'best', 'excellent', 'good'].includes(cls)) {
     let why = ''
     if (cls === 'brilliant') why = 'It offers the ' + pieceWord[offered] + ', and taking it does not work for the opponent.'
@@ -151,7 +160,8 @@ function explain({ move, cls, bestSan, bestPv, replyPv, before, after, offered }
 }
 
 // `raws[ply]` is Stockfish's line for the position before move `ply`, scored for the side to move.
-export function reviewMoves(history, raws) {
+// `great` holds the plies whose best move was the only good one.
+export function reviewMoves(history, raws, great = new Set()) {
   const review = []
   const drops = { w: [], b: [] }
   let inBook = true
@@ -166,7 +176,7 @@ export function reviewMoves(history, raws) {
     const bestMove = best && best !== move.lan ? playLine(move.before, [best], 1)[0] : null
     inBook = inBook && ply < 24 && isBookPosition(move.after)
     const offered = sacrificedPiece(move)
-    const cls = classify({ move, drop, best, before, after, inBook, legal: new Chess(move.before).moves().length, offered })
+    const cls = classify({ move, drop, best, before, after, inBook, legal: new Chess(move.before).moves().length, offered, great: great.has(ply) })
     const bestPv = line.pv.slice(0, 6)
     const replyPv = next.pv.slice(0, 5)
     review.push({

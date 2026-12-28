@@ -5,6 +5,7 @@ import { t } from './i18n.mjs'
 // Move classifications, in the order they appear in the game summary.
 export const moveClasses = {
   brilliant: { headline: 'is brilliant', label: 'Brilliant', color: 'var(--move-brilliant)', glyph: '!!' },
+  great: { headline: 'is a great move', label: 'Great', color: 'var(--move-great)', glyph: '!' },
   best: { headline: 'is best', label: 'Best', color: 'var(--move-best)', icon: Star },
   excellent: { headline: 'is excellent', label: 'Excellent', color: 'var(--move-excellent)', icon: ThumbsUp },
   good: { headline: 'is good', label: 'Good', color: 'var(--move-good)', icon: Check },

@@ -1,16 +1,18 @@
 import { Chess } from 'chess.js'
 import { Engine } from './engine.mjs'
-import { reviewMoves, sacrificedPiece, winPercent } from './review.mjs'
+import { greatCandidate, isGreat, playLine, reviewMoves, sacrificedPiece, winPercent } from './review.mjs'
+import { phaseOf } from '../src/game-report.mjs'
 
 const values = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' }
 
 // Search budgets per analysis depth, in positions Stockfish examines:
-// scan: every position; recheck: your doubtful moves and sacrifices; turning: candidate turning points.
+// scan: every position; recheck: your doubtful moves and sacrifices; turning: candidate turning points;
+// great: the two best moves, wherever the best one was played.
 export const depthBudgets = {
-  fast: { scan: 12000, recheck: 150000, turning: 50000, played: 20000 },
-  normal: { scan: 30000, recheck: 500000, turning: 90000, played: 30000 },
-  deep: { scan: 120000, recheck: 1500000, turning: 300000, played: 120000 }
+  fast: { scan: 12000, recheck: 150000, turning: 50000, played: 20000, great: 24000 },
+  normal: { scan: 30000, recheck: 500000, turning: 90000, played: 30000, great: 50000 },
+  deep: { scan: 120000, recheck: 1500000, turning: 300000, played: 120000, great: 200000 }
 }
 
 function centipawns(score) {
@@ -40,13 +42,6 @@ function positionDetails(fen, pv, color) {
     line.push({ san: move.san, material, captured: move.captured })
   }
   return line
-}
-
-function phaseOf(chess, ply) {
-  const pieces = chess.board().flat().filter(Boolean)
-  const nonPawnMaterial = pieces.reduce((sum, piece) => sum + (piece.type === 'p' ? 0 : values[piece.type]), 0)
-  if (nonPawnMaterial <= 20 || (!pieces.some(piece => piece.type === 'q') && nonPawnMaterial <= 30)) return 'Endgame'
-  return ply < 20 ? 'Opening' : 'Middlegame'
 }
 
 function remainingClocks(game) {
@@ -169,7 +164,17 @@ export async function analyzeGame(pgn, color, onProgress = () => {}, depth = 'no
       })
     }
     const topMoments = moments.sort((first, second) => second.impact - first.impact).slice(0, 5)
-    const { moves: review, accuracy } = reviewMoves(history, raws)
+
+    // A best move is great when nothing else would have done. That needs the second-best move too.
+    const great = new Set()
+    const onlyMoves = history.map((move, ply) => ({ move, ply }))
+      .filter(({ move, ply }) => raws[ply].pv.length && greatCandidate(move, history[ply - 1], raws[ply]))
+    for (const [index, { move, ply }] of onlyMoves.entries()) {
+      onProgress({ done: index, total: onlyMoves.length, stage: 'Looking for great moves' })
+      const [best, second] = await engine.search(context(ply), { count: 2, nodes: budget.great })
+      if (best?.pv[0] === move.lan && isGreat(best, second)) great.add(ply)
+    }
+    const { moves: review, accuracy } = reviewMoves(history, raws, great)
 
     // Every other mistake you made also becomes a practice position.
     const covered = new Set(topMoments.map(moment => moment.ply))
@@ -190,7 +195,7 @@ export async function analyzeGame(pgn, color, onProgress = () => {}, depth = 'no
       })
     }
     return {
-      version: 3,
+      version: 4,
       depth: depthBudgets[depth] ? depth : 'normal',
       moves: review,
       accuracy,
@@ -220,9 +225,9 @@ async function practiceSearch(fen, options) {
     practiceEngine = new Engine()
     await practiceEngine.ready()
   }
-  const [line] = await practiceEngine.search({ fen, moves: [] }, options)
-  if (!line?.pv.length) throw new Error('Stockfish did not return an evaluation.')
-  return line
+  const lines = await practiceEngine.search({ fen, moves: [] }, options)
+  if (!lines[0]?.pv.length) throw new Error('Stockfish did not return an evaluation.')
+  return options.count ? lines : lines[0]
 }
 
 async function gradeMove(move) {
@@ -252,6 +257,22 @@ export function analyzePosition(fen, uci) {
     const continuation = positionDetails(chess.fen(), line.pv, chess.turn()).map(item => item.san)
     const grade = move && await gradeMove(move)
     return { score, continuation, grade }
+  })
+}
+
+// Stockfish's top moves in a position, scored from White's side, for the Engine panel.
+export function engineLines(fen, count = 3) {
+  return queuePractice(async () => {
+    const chess = new Chess(fen)
+    if (chess.isGameOver()) return { lines: [], depth: 0 }
+    const found = await practiceSearch(fen, { nodes: 220000, count })
+    return {
+      depth: found[0].depth,
+      lines: found.map(line => ({
+        score: fromColor({ type: line.type, value: line.value }, chess.turn()),
+        moves: line.pv.slice(0, 10), san: playLine(fen, line.pv, 10).map(move => move.san)
+      }))
+    }
   })
 }
 
