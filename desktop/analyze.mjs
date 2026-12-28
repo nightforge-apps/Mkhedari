@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js'
-import { Engine } from './engine.mjs'
+import { Engine, EnginePool } from './engine.mjs'
 import { greatCandidate, isGreat, playLine, reviewMoves, sacrificedPiece, winPercent } from './review.mjs'
 import { phaseOf } from '../src/game-report.mjs'
 
@@ -80,7 +80,7 @@ function describe(move, phase, best, played) {
   return { theme, takeaway, explanation, alternative, consequence, bestMove: alternative[0] }
 }
 
-export async function analyzeGame(pgn, color, onProgress = () => {}, depth = 'normal') {
+export async function analyzeGame(pgn, color, onProgress = () => {}, depth = 'normal', engineCount) {
   const budget = depthBudgets[depth] || depthBudgets.normal
   if (!['w', 'b'].includes(color) || typeof pgn !== 'string' || pgn.length > 180000) {
     throw new Error('This game could not be analyzed.')
@@ -96,84 +96,83 @@ export async function analyzeGame(pgn, color, onProgress = () => {}, depth = 'no
   const moves = history.map(move => move.lan)
   const clocks = remainingClocks(game)
   const context = ply => ({ fen, moves: moves.slice(0, ply) })
-  const engine = new Engine()
+  const pool = new EnginePool(engineCount)
+  const inStage = (stage, items, task) => pool.map(items, task, done => onProgress({ done, total: items.length, stage }))
   try {
-    await engine.ready()
-    const scores = []
-    const raws = []
+    await pool.ready()
     const phases = []
+    const known = []
     for (let ply = 0; ply <= moves.length; ply += 1) {
       phases.push(phaseOf(position, ply))
-      let score
-      if (position.isCheckmate()) score = { type: 'mate', value: -1, pv: [] }
-      else if (position.isDraw()) score = { type: 'cp', value: 0, pv: [] }
-      else [score] = await engine.search(context(ply), { nodes: budget.scan })
-      if (!score) throw new Error('Stockfish did not return an evaluation.')
-      raws.push(score)
-      scores.push(fromColor(score, position.turn()))
+      if (position.isCheckmate()) known[ply] = { type: 'mate', value: -1, pv: [] }
+      else if (position.isDraw()) known[ply] = { type: 'cp', value: 0, pv: [] }
       if (ply < moves.length) position.move(history[ply].san)
-      onProgress({ done: ply + 1, total: moves.length + 1, stage: 'Scanning positions' })
     }
+    // Neighbouring positions stay together: what the engine learns in one helps with the next.
+    const stretches = []
+    for (let ply = 0; ply <= moves.length; ply += 8) stretches.push(phases.slice(ply, ply + 8).map((_, index) => ply + index))
+    const raws = (await inStage('Scanning positions', stretches, async (engine, plies) => {
+      const found = []
+      for (const ply of plies) {
+        const score = known[ply] || (await engine.search(context(ply), { nodes: budget.scan }))[0]
+        if (!score) throw new Error('Stockfish did not return an evaluation.')
+        found.push(score)
+      }
+      return found
+    })).flat()
+    const turnAt = ply => ply < history.length ? history[ply].color : (history.at(-1).color === 'w' ? 'b' : 'w')
+    const scores = raws.map((score, ply) => fromColor(score, turnAt(ply)))
 
     // A quick scan misjudges quiet moves and sacrifices whose point lies deeper. Look again, much
     // deeper, at your moves that the scan calls less than best or that give material away.
-    const turnAt = ply => ply < history.length ? history[ply].color : (history.at(-1).color === 'w' ? 'b' : 'w')
-    const deep = new Set()
     const recheck = history.map((move, ply) => ({ move, ply })).filter(({ move, ply }) => {
       if (move.color !== color || !raws[ply].pv.length || !raws[ply + 1].pv.length) return false
       const drop = winPercent(raws[ply]) - winPercent({ ...raws[ply + 1], value: -raws[ply + 1].value })
       return (drop > 0.6 && drop < 15) || (drop <= 0.6 && sacrificedPiece(move))
     })
-    for (const [index, { ply }] of recheck.entries()) {
-      onProgress({ done: index, total: recheck.length, stage: 'Checking key moves' })
+    await inStage('Checking key moves', recheck, async (engine, { ply }) => {
       for (const at of [ply, ply + 1]) {
-        if (deep.has(at)) continue
         const [score] = await engine.search(context(at), { nodes: budget.recheck })
         if (!score) continue
         raws[at] = score
         scores[at] = fromColor(score, turnAt(at))
-        deep.add(at)
       }
-    }
+    })
 
     const candidates = history.map((move, ply) => ({
       move, ply, impact: loss(fromColor(scores[ply], color), fromColor(scores[ply + 1], color))
     })).filter(({ move, impact }) => move.color === color && impact >= 0.065)
       .sort((first, second) => second.impact - first.impact).slice(0, 12)
 
-    const moments = []
-    for (const [index, { move, ply }] of candidates.entries()) {
-      onProgress({ done: index, total: candidates.length, stage: 'Checking turning points' })
+    const moments = (await inStage('Checking turning points', candidates, async (engine, { move, ply }) => {
       const [best, ...others] = await engine.search(context(ply), { count: 3, nodes: budget.turning })
-      if (!best || best.pv[0] === move.lan) continue
-      const played = await engine.search(context(ply), { nodes: budget.played, restrict: move.lan })
-      const actual = played[0]
-      if (!actual) continue
+      if (!best || best.pv[0] === move.lan) return null
+      const [actual] = await engine.search(context(ply), { nodes: budget.played, restrict: move.lan })
+      if (!actual) return null
       const impact = loss(best, actual)
-      if (impact < 0.08 || centipawns(best) - centipawns(actual) < 65) continue
+      if (impact < 0.08 || centipawns(best) - centipawns(actual) < 65) return null
 
       const acceptable = [best, ...others].filter(line => loss(best, line) <= 0.035 &&
         centipawns(best) - centipawns(line) <= 60)
-      moments.push({
+      return {
         ...describe(move, phases[ply], best, actual),
         ply, moveNumber: Number(move.before.split(' ')[5]), fen: move.before,
         played: move.san, phase: phases[ply], impact,
         clockLeft: clocks.get(move.after) ?? null,
         bestScore: { type: best.type, value: best.value }, actualScore: { type: actual.type, value: actual.value },
         accepted: acceptable.map(line => line.pv[0]), bestPv: best.pv.slice(0, 5), actualPv: actual.pv.slice(0, 5)
-      })
-    }
+      }
+    })).filter(Boolean)
     const topMoments = moments.sort((first, second) => second.impact - first.impact).slice(0, 5)
 
     // A best move is great when nothing else would have done. That needs the second-best move too.
     const great = new Set()
     const onlyMoves = history.map((move, ply) => ({ move, ply }))
       .filter(({ move, ply }) => raws[ply].pv.length && greatCandidate(move, history[ply - 1], raws[ply]))
-    for (const [index, { move, ply }] of onlyMoves.entries()) {
-      onProgress({ done: index, total: onlyMoves.length, stage: 'Looking for great moves' })
+    await inStage('Looking for great moves', onlyMoves, async (engine, { move, ply }) => {
       const [best, second] = await engine.search(context(ply), { count: 2, nodes: budget.great })
       if (best?.pv[0] === move.lan && isGreat(best, second)) great.add(ply)
-    }
+    })
     const { moves: review, accuracy } = reviewMoves(history, raws, great)
 
     // Every other mistake you made also becomes a practice position.
@@ -205,7 +204,7 @@ export async function analyzeGame(pgn, color, onProgress = () => {}, depth = 'no
       analyzedAt: Date.now()
     }
   } finally {
-    engine.close()
+    pool.close()
   }
 }
 

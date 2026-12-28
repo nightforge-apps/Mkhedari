@@ -283,9 +283,9 @@ app.whenReady().then(() => {
         throw new Error('Only finished games imported from Chess.com or Lichess can be analyzed.')
       }
       return await analyzeGame(pgn, color, progress => {
-        const scan = progress.stage === 'Scanning positions'
-        const share = progress.total ? progress.done / progress.total : 0
-        setTaskbarProgress(scan ? share * 0.8 : 0.8 + share * 0.2)
+        // Roughly how much of the time each stage takes. The key moves are searched the deepest.
+        const [start, length] = { 'Scanning positions': [0, 0.15], 'Checking key moves': [0.15, 0.7], 'Checking turning points': [0.85, 0.05] }[progress.stage] || [0.9, 0.1]
+        setTaskbarProgress(start + length * progress.done / progress.total)
         if (!event.sender.isDestroyed()) event.sender.send('study:progress', progress)
       }, ['fast', 'normal', 'deep'].includes(depth) ? depth : 'normal')
     } catch (error) {

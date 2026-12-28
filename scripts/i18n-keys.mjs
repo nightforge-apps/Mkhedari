@@ -93,7 +93,7 @@ export const externalKeys = [
   'Show legal-move dots', 'Piece animation', 'Fast', 'Normal', 'Slow', 'Show board arrows and hint markers', 'Puzzle orientation',
   'Side to move', 'Always White', 'Piece set', 'Language', 'Interface theme', 'Accent color', 'UI scale', 'Compact sidebar',
   'Reduce motion', 'Play sounds', 'Volume', 'Daily puzzle goal', 'Use puzzle timers', 'Blitz timer', 'Bullet timer',
-  'Advance after a solved puzzle', 'Allow hints', 'Analysis depth', 'Deep', 'About 10 seconds a game. Good for a quick look at many games.', 'About 25 seconds a game. Catches most mistakes and brilliant moves.', 'About a minute a game. Searches much further and agrees most often with Chess.com.', 'Your level', 'Main time control',
+  'Advance after a solved puzzle', 'Allow hints', 'Analysis depth', 'Deep', 'A few seconds a game. Good for a quick look at many games.', 'About 10 seconds a game on a fast computer. Catches most mistakes and brilliant moves.', 'About half a minute a game on a fast computer. Searches much further and agrees most often with Chess.com.', 'Your level', 'Main time control',
   'Win', 'Loss', 'Draw', 'Study example', 'white', 'black', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'target',
   'Chessboard', 'Game position', 'Practice chessboard', 'Puzzle chessboard', 'Learn chess board', 'Endgame lesson chessboard',
   'Opening lesson chessboard', 'Opening line chessboard', 'Opponent’s move {move}', 'Settings preview chessboard', 'Piece set preview chessboard',

@@ -674,9 +674,9 @@ const strings = {
   'Version {version} is available. This portable copy can’t update itself: download the new version from GitHub, or install Mkhedari to get updates inside the app.': 'ხელმისაწვდომია ვერსია {version}. პორტატული ვერსია თავად ვერ განახლდება: ჩამოტვირთე ახალი ვერსია GitHub-იდან ან დააყენე მხედარი, რომ განახლებები აპშივე მიიღო.',
   'Analysis depth': 'ანალიზის სიღრმე',
   'Deep': 'ღრმა',
-  'About 10 seconds a game. Good for a quick look at many games.': 'დაახლოებით 10 წამი ერთ პარტიაზე. კარგია ბევრი პარტიის სწრაფად გადასახედად.',
-  'About 25 seconds a game. Catches most mistakes and brilliant moves.': 'დაახლოებით 25 წამი ერთ პარტიაზე. პოულობს შეცდომებისა და ბრწყინვალე სვლების უმეტესობას.',
-  'About a minute a game. Searches much further and agrees most often with Chess.com.': 'დაახლოებით ერთი წუთი ერთ პარტიაზე. ბევრად ღრმად ეძებს და ყველაზე ხშირად ემთხვევა Chess.com-ს.',
+  'A few seconds a game. Good for a quick look at many games.': 'რამდენიმე წამი ერთ პარტიაზე. კარგია ბევრი პარტიის სწრაფად სანახავად.',
+  'About 10 seconds a game on a fast computer. Catches most mistakes and brilliant moves.': 'სწრაფ კომპიუტერზე დაახლოებით 10 წამი ერთ პარტიაზე. პოულობს შეცდომებისა და ბრწყინვალე სვლების უმეტესობას.',
+  'About half a minute a game on a fast computer. Searches much further and agrees most often with Chess.com.': 'სწრაფ კომპიუტერზე დაახლოებით ნახევარი წუთი ერთ პარტიაზე. ბევრად ღრმად ეძებს და ყველაზე ხშირად ემთხვევა Chess.com-ს.',
   // Move explanations
   'Attacks the {target} on {square} with a cheaper piece, so it has to move.': 'უფრო იაფი ფიგურით უტევს {square}-ზე მდგომ {target|dat}, ამიტომ მან უნდა დაიხიოს.',
   'Takes the {squares} square away from the opponent’s pieces.': 'მოწინააღმდეგის ფიგურებს {squares} უჯრას ართმევს.',

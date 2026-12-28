@@ -98,6 +98,17 @@ test('review dates increase with successful repetitions and reset after a miss',
   assert.deepEqual(trainingFocus(queue), [{ theme: 'Material loss', count: 1 }])
 })
 
+test('a game gets the same report whatever the number of engines', async () => {
+  const game = '[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1'
+  const stages = new Set()
+  const [one, many] = await Promise.all([1, 5].map(count => analyzeGame(game, 'w', progress => {
+    assert.ok(progress.done >= 0 && progress.done <= progress.total && progress.total > 0)
+    stages.add(progress.stage)
+  }, 'fast', count)))
+  assert.ok(stages.has('Scanning positions') && stages.has('Checking turning points'))
+  assert.deepEqual({ ...one, analyzedAt: 0 }, { ...many, analyzedAt: 0 })
+})
+
 test('labels every move and explains the blunder', async () => {
   const report = await analyzeGame(sample.pgn, 'b')
   assert.equal(report.version, 4)

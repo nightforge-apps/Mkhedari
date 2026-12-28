@@ -47,9 +47,9 @@ function Slider({ value, min, max, unit, onChange, label }) {
 
 const options = map => Object.entries(map).map(([id, text]) => [id, t(text)])
 const analysisHints = {
-  fast: 'About 10 seconds a game. Good for a quick look at many games.',
-  normal: 'About 25 seconds a game. Catches most mistakes and brilliant moves.',
-  deep: 'About a minute a game. Searches much further and agrees most often with Chess.com.'
+  fast: 'A few seconds a game. Good for a quick look at many games.',
+  normal: 'About 10 seconds a game on a fast computer. Catches most mistakes and brilliant moves.',
+  deep: 'About half a minute a game on a fast computer. Searches much further and agrees most often with Chess.com.'
 }
 
 // The mock-up in each theme card uses that theme's own colours in the current mode.

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { availableParallelism, constants, setPriority, totalmem } from 'node:os'
 import { createInterface } from 'node:readline'
 
 const require = createRequire(import.meta.url)
@@ -54,6 +55,11 @@ export class Engine {
     await this.request('setoption name Hash value 24\nisready', line => line === 'readyok' ? true : undefined)
   }
 
+  // Forgets earlier searches, so the next result does not depend on them.
+  async newGame() {
+    await this.request('ucinewgame\nisready', line => line === 'readyok' ? true : undefined)
+  }
+
   async search(history, { nodes = 8000, count = 1, restrict } = {}) {
     const lines = new Map()
     const position = 'position fen ' + history.fen + (history.moves.length ? ' moves ' + history.moves.join(' ') : '')
@@ -76,5 +82,52 @@ export class Engine {
 
   close() {
     this.process.kill()
+  }
+}
+
+// Each engine uses one thread and about 120 MB. Leave a quarter of the threads and most of the memory to other
+// programs. More than 12 engines did not make a game finish sooner.
+const poolSize = () => Math.max(1, Math.min(12, Math.floor(availableParallelism() * 0.75), Math.floor(totalmem() / 1.5e9)))
+
+// Several engines that share a list of searches. They run below normal priority, so the computer stays responsive.
+export class EnginePool {
+  constructor(size = poolSize()) {
+    this.engines = Array.from({ length: size }, () => new Engine())
+    for (const { process: { pid } } of this.engines) {
+      try { setPriority(pid, constants.priority.PRIORITY_BELOW_NORMAL) } catch { /* It runs at normal priority. */ }
+    }
+  }
+
+  // An engine that cannot start, for example without enough memory, is left out.
+  async ready() {
+    const started = await Promise.allSettled(this.engines.map(engine => engine.ready()))
+    this.engines.filter((_, index) => started[index].status === 'rejected').forEach(engine => engine.close())
+    this.engines = this.engines.filter((_, index) => started[index].status === 'fulfilled')
+    if (!this.engines.length) throw started[0].reason
+  }
+
+  // Runs `task(engine, item)` for every item. Each task starts with an engine that remembers nothing,
+  // so a game gets the same report whatever the number of engines.
+  async map(items, task, onDone = () => {}) {
+    const results = []
+    if (!items.length) return results
+    let next = 0
+    let done = 0
+    onDone(0)
+    await Promise.all(this.engines.map(async engine => {
+      while (next < items.length) {
+        const index = next
+        next += 1
+        await engine.newGame()
+        results[index] = await task(engine, items[index])
+        done += 1
+        onDone(done)
+      }
+    }))
+    return results
+  }
+
+  close() {
+    this.engines.forEach(engine => engine.close())
   }
 }
