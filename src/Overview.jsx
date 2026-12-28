@@ -1,11 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, Crosshair, Download, History, Play, Search, ShieldCheck, X } from 'lucide-react'
 import { GameTable } from './GameTable.jsx'
+import { gameSite, siteNames } from './accounts.mjs'
 import { t, tn, translateText } from './i18n.mjs'
 
 export const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1)
 export const colorName = color => t(color === 'w' ? 'White' : 'Black')
 export const modeName = mode => t(capitalize(mode))
+// Lichess classical games train as rapid but keep their own name.
+export const gameMode = game => modeName(game.speed || game.timeClass)
+export const siteOptions = Object.entries(siteNames)
+export const siteName = game => siteNames[gameSite(game)]
+export const cleanError = error => translateText(error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ''))
 export const outcomeName = outcome => t(outcome)
 export const versus = game => game.timeClass === 'sample' ? t(game.opponent) : t('vs. {name}', { name: game.opponent })
 
@@ -23,8 +29,9 @@ export function Empty({ icon: Icon, title, text, action, onAction, children }) {
     <div className="actions"><button className="button primary" onClick={onAction}>{action}</button>{children}</div></div>
 }
 
-export function ImportDialog({ username, onImport, onAnalysis, onClose }) {
-  const [name, setName] = useState(username)
+export function ImportDialog({ names, initialSite, onImport, onAnalysis, onClose }) {
+  const [site, setSite] = useState(initialSite)
+  const [name, setName] = useState(names[initialSite])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const dialog = useRef(null)
@@ -34,9 +41,9 @@ export function ImportDialog({ username, onImport, onAnalysis, onClose }) {
     event.preventDefault()
     setBusy(true)
     setError('')
-    try { await onImport(name) }
+    try { await onImport(site, name) }
     catch (failure) {
-      setError(translateText(failure.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')))
+      setError(cleanError(failure))
       setBusy(false)
     }
   }
@@ -46,34 +53,37 @@ export function ImportDialog({ username, onImport, onAnalysis, onClose }) {
       <div className="section-head"><div className="stat-icon"><ArrowDownToLine size={20} /></div>
         <button className="icon-button" type="button" onClick={onClose} aria-label={t('Close')} disabled={busy}><X size={21} /></button>
       </div>
-      <button type="button" className="button secondary" disabled={busy} onClick={onAnalysis}>{t('PGN and Lichess')}</button>
-      <h2>{t('Import from Chess.com')}</h2>
+      <h2>{t('Import games')}</h2>
+      <Segmented value={site} options={siteOptions} label={t('Site')} onChange={next => { if (!busy) { setSite(next); setName(names[next]); setError('') } }} />
       <p>{t('Enter your public username to save the account, load its stats, and import up to 25 recent finished games.')}</p>
-      <label htmlFor="username">{t('Chess.com username')}</label>
+      <label htmlFor="username">{t('{site} username', { site: siteNames[site] })}</label>
       <input id="username" autoFocus value={name} onChange={event => setName(event.target.value)} required
         spellCheck="false" autoComplete="off" maxLength={30} placeholder={t('Your username')} />
       {error && <p className="error" role="alert">{error}</p>}
       <p className="fair-note"><ShieldCheck size={14} /> {t('Mkhedari reads your public profile, stats, and finished games without signing in.')}</p>
-      <button className="button primary" type="submit" disabled={busy || !name.trim()}>
+      <div className="actions"><button className="button primary" type="submit" disabled={busy || !name.trim()}>
         {busy ? <><span className="spinner" /> {t('Importing…')}</> : <>{t('Import games')}</>}
       </button>
+      <button type="button" className="button secondary" disabled={busy} onClick={onAnalysis}>{t('Import PGN')}</button></div>
     </form>
   </dialog>
 }
 
-export function Games({ games, reports, username, favorites = [], query = '', onClearQuery, onGame, onImport, onSample, onExport, job, progress, onBatch, onStop }) {
+export function Games({ games, reports, names, favorites = [], query = '', onClearQuery, onGame, onImport, onSample, onExport, job, progress, onBatch, onStop }) {
   const [filter, setFilter] = useState('all')
+  const [site, setSite] = useState('all')
+  const accounts = siteOptions.filter(([id]) => names[id]).map(([id, label]) => names[id] + ' (' + label + ')').join(', ')
   const pending = games.filter(game => !reports[game.id] && game.timeClass !== 'sample')
   const search = query.trim().toLocaleLowerCase()
-  const matches = game => !search || [versus(game), game.opponent, game.opening?.name, game.opening?.eco, modeName(game.timeClass), outcomeName(game.outcome)]
+  const matches = game => !search || [versus(game), game.opponent, game.opening?.name, game.opening?.eco, gameMode(game), siteName(game), outcomeName(game.outcome)]
     .some(text => text?.toLocaleLowerCase().includes(search))
   const starred = new Set(favorites.map(game => game.id))
   const source = filter === 'favorites' ? favorites : games
-  const filtered = source.filter(game => (filter === 'all' || filter === 'favorites' || (filter === 'reviewed' ? reports[game.id] : !reports[game.id])) && matches(game))
+  const filtered = source.filter(game => (filter === 'all' || filter === 'favorites' || (filter === 'reviewed' ? reports[game.id] : !reports[game.id])) && (site === 'all' || gameSite(game) === site) && matches(game))
   return <>
-    <PageTitle title={t('Your games')} subtitle={username ? t('Finished games imported for {name}', { name: username }) : t('Analyze finished games and find positions to practice.')}>
+    <PageTitle title={t('Your games')} subtitle={accounts ? t('Finished games imported for {name}', { name: accounts }) : t('Analyze finished games and find positions to practice.')}>
       <div className="actions">
-        <button className="button secondary" disabled={!!job} onClick={onImport}><ArrowDownToLine size={16} /> {t('Import games')}</button>
+        <button className="button secondary" disabled={!!job} onClick={() => onImport()}><ArrowDownToLine size={16} /> {t('Import games')}</button>
         {pending.length > 0 && <button className="button primary" disabled={!!job} onClick={() => onBatch(pending, true)}>
           <Crosshair size={17} /> {tn(pending.length, 'Analyze {n} game', 'Analyze {n} games')}
         </button>}
@@ -86,12 +96,15 @@ export function Games({ games, reports, username, favorites = [], query = '', on
       <div className="games-toolbar">
         <Segmented value={filter} onChange={setFilter} label={t('Filter games')}
           options={[['all', t('All games')], ['pending', t('To analyze')], ['reviewed', t('Analyzed')], ['favorites', t('Favorites') + (favorites.length ? ' ' + favorites.length : '')]]} />
+        <Segmented value={site} onChange={setSite} label={t('Site')} options={[['all', t('Both sites')], ...siteOptions]} />
         {filter === 'favorites' && favorites.length > 0 && <button className="button ghost" onClick={() => onExport(favorites)}><Download size={16} /> {t('Save all as PGN')}</button>}
         {search && <button className="search-chip" onClick={onClearQuery}><Search size={13} /> {query} <X size={13} aria-label={t('Clear search')} /></button>}
       </div>
       {filtered.length ? <GameTable games={filtered} reports={reports} favorites={starred} onGame={onGame} />
+        : site !== 'all' && !names[site] ? <div className="no-results"><p>{t('Connect your {site} username to import its games.', { site: siteNames[site] })}</p>
+          <button className="button secondary" disabled={!!job} onClick={() => onImport(site)}>{t('Connect account')}</button></div>
         : <p className="no-results">{t(filter === 'favorites' && !favorites.length ? 'No favorites yet. Open a game and choose Add to favorites to keep it here for good.' : 'No matching games. Change the filter or search again.')}</p>}
-    </section> : <Empty icon={History} title={t('No games here yet')} text={t('Fetch your recent games with your Chess.com username.')}
-      action={t('Import games')} onAction={onImport}><button className="button ghost" onClick={onSample}><Play size={15} /> {t('Try a sample')}</button></Empty>}
+    </section> : <Empty icon={History} title={t('No games here yet')} text={t('Fetch your recent games with your Chess.com or Lichess username.')}
+      action={t('Import games')} onAction={() => onImport()}><button className="button ghost" onClick={onSample}><Play size={15} /> {t('Try a sample')}</button></Empty>}
   </>
 }

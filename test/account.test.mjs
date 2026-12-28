@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fetchProfile } from '../desktop/import.mjs'
-import { fetchLichess } from '../desktop/lichess.mjs'
-import { mergeGames, removeAccount, trackAccount } from '../src/accounts.mjs'
+import { fetchLichess, finishedMoves } from '../desktop/lichess.mjs'
+import { mergeGames, removeAccount, removeLichess, trackAccount, trackLichess } from '../src/accounts.mjs'
 
 test('public profile retains ratings and results without substituting a puzzle maximum for a missing current rating', async () => {
   const requests = []
@@ -96,11 +96,15 @@ test('Lichess stats are read one request at a time and survive a missing mode', 
     paths.push(path)
     await Promise.resolve()
     open -= 1
-    if (path === 'user/Example') return JSON.stringify({ username: 'Example', createdAt: 1290415680000, count: { all: 30 }, profile: { flag: 'GE', realName: ' Ana ' },
+    if (path === 'api/user/Example') return JSON.stringify({ id: 'example', username: 'Example', createdAt: 1290415680000, count: { all: 30 }, profile: { flag: 'GE', realName: ' Ana ' },
       perfs: { blitz: { games: 20, rating: 1771 }, rapid: { games: 2, rating: 1850, prov: true }, bullet: { games: 0, rating: 1500 }, puzzle: { games: 60, rating: 1944 }, storm: { runs: 1, score: 33 } } })
     if (path.endsWith('/perf/blitz')) return JSON.stringify({ stat: { highest: { int: 1970 }, count: { win: 11, loss: 8, draw: 1 } } })
     if (path.includes('/perf/')) throw new Error('Lichess HTTP 500')
-    return JSON.stringify({ id: 'x', variant: 'standard', status: 'mate', moves: 'e4', pgn: '1. e4 *', players: { white: { user: { name: 'Example' } }, black: {} } }) + '\n'
+    const game = (id, extra) => JSON.stringify({ id, variant: 'standard', speed: 'classical', status: 'mate', lastMoveAt: 1700000005000,
+      pgn: '[White "Rival"]\n[Black "Example"]\n[Result "1-0"]\n[TimeControl "1800+20"]\n\n1. e4 { [%clk 0:30:00] } e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0',
+      players: { white: { user: { id: 'rival', name: 'Rival' } }, black: { user: { id: 'example', name: 'Example' } } }, ...extra })
+    return [game('abcd1234'), game('ongoing1', { status: 'started' }), game('variant1', { variant: 'atomic' }),
+      game('stranger', { players: { white: { user: { id: 'rival' } }, black: {} } })].join('\n') + '\n'
   }
   const account = await fetchLichess('Example', get, 1000)
   assert.equal(paths.length, 4)
@@ -110,6 +114,56 @@ test('Lichess stats are read one request at a time and survive a missing mode', 
   assert.equal(account.profile.publicStats.puzzles.storm, 33)
   assert.equal(account.profile.country, 'GE')
   assert.equal(account.profile.name, 'Ana')
-  assert.equal(account.games[0].title, 'Example – ?')
-  await assert.rejects(fetchLichess('../account', get), /Invalid username/)
+  assert.equal(account.games.length, 1)
+  const [{ pgn, ...game }] = account.games
+  assert.match(pgn, /%clk 0:30:00/)
+  assert.deepEqual(game, { id: 'https://lichess.org/abcd1234', opponent: 'Rival', color: 'b', outcome: 'Loss', timeClass: 'rapid', speed: 'classical',
+    opening: game.opening, endTime: 1700000005 })
+  await assert.rejects(fetchLichess('../account', get), /Enter a Lichess username/)
+})
+
+test('Chess.com and Lichess games live side by side and never touch each other', () => {
+  const lichessGame = { id: 'https://lichess.org/abcd1234', timeClass: 'blitz', endTime: 9 }
+  const start = { ...linked(), lichess: null }
+  const both = trackLichess(start, { name: 'Player', syncedAt: 7, games: [lichessGame] })
+  both.reports[lichessGame.id] = { ok: 1 }
+  both.attempts[lichessGame.id + '#3'] = { ok: 1 }
+  assert.deepEqual(both.lichess, { name: 'Player', syncedAt: 7 })
+  assert.equal(both.syncedAt, 5)
+  assert.deepEqual(both.games.map(game => game.id), [lichessGame.id, 'g1', 'sample-scholar'])
+
+  // Switching or removing the Chess.com account keeps Lichess.
+  for (const next of [trackAccount(both, 'second', null), removeAccount(both, 'first')]) {
+    assert.ok(next.games.some(game => game.id === lichessGame.id) && !next.games.some(game => game.id === 'g1'))
+    assert.deepEqual(next.reports[lichessGame.id], { ok: 1 })
+    assert.equal(next.reports.g1, undefined)
+    assert.ok(next.attempts[lichessGame.id + '#3'])
+  }
+  assert.equal(JSON.stringify(trackAccount(both, 'second', null).profiles).includes('lichess.org'), false)
+
+  // Another Lichess account is remembered, and comes back with its reports.
+  const other = trackLichess(both, { name: 'Another', syncedAt: 8, games: [] })
+  assert.deepEqual(other.games.map(game => game.id), ['g1', 'sample-scholar'])
+  assert.equal(other.reports[lichessGame.id], undefined)
+  const back = trackLichess(JSON.parse(JSON.stringify(other)), { name: 'player', syncedAt: 9, games: [lichessGame] })
+  assert.deepEqual(back.reports[lichessGame.id], { ok: 1 })
+  assert.deepEqual(Object.keys(back.lichessProfiles), ['@another'])
+  assert.deepEqual(removeLichess(back, 'Another').lichessProfiles, {})
+
+  // Removing Lichess keeps Chess.com.
+  const removed = removeLichess(both, 'Player')
+  assert.equal(removed.lichess, null)
+  assert.equal(removed.username, 'first')
+  assert.deepEqual(removed.games.map(game => game.id), ['g1', 'sample-scholar'])
+  assert.deepEqual(Object.keys(removed.reports), ['g1', 'sample-scholar'])
+})
+
+test('a Lichess game is only verified against its finished original', async () => {
+  const { FairPlay } = await import('../desktop/fairplay.mjs')
+  const pgn = '[Site "https://lichess.org/abcd1234"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0'
+  const answer = status => async () => JSON.stringify({ id: 'abcd1234', variant: 'standard', status, moves: 'e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#' })
+  const guard = status => new FairPlay('missing-folder/verified.json', async () => { throw new Error('not Chess.com') }, [], id => finishedMoves(id, answer(status)))
+  assert.equal(await guard('mate').verify(pgn), true)
+  assert.equal(await guard('started').verify(pgn), false)
+  assert.equal(await guard('mate').verify(pgn.replace('Nf6 4. Qxf7#', 'g6 4. Qf3')), false)
 })

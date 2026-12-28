@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { ArrowLeft, BookOpen, Check, ChevronRight, CircleHelp, Clock3, Crosshair, Layers, Lightbulb, Zap, Loader2, Play, RotateCcw, Target, TrendingUp } from 'lucide-react'
 import { Board, MiniBoard } from './Board.jsx'
-import { colorName, modeName, outcomeName, PageTitle, Segmented, versus } from './Overview.jsx'
+import { colorName, gameMode, modeName, outcomeName, PageTitle, Segmented, siteName, versus } from './Overview.jsx'
 import { formatDate, formatNumber, t, tn, translateText } from './i18n.mjs'
 import { endgames, topics } from './study-data.mjs'
 import { playSound, usePreferences } from './preferences.jsx'
@@ -49,7 +49,7 @@ export function PracticeMenu({ games, reports, drills, attempts, due, coach, job
         return <button key={game.id} className="game-row practice-row" onClick={() => report ? onOpen(game.id) : onAnalyze(game)} disabled={!report && !!job && !running}>
           <span className={'game-piece ' + game.color}>{game.color === 'w' ? '♘' : '♞'}</span>
           <span className="game-detail"><strong>{versus(game)}</strong>
-            <small>{game.opening?.name || t('Unclassified opening')} · {modeName(game.timeClass)}{gameDate(game) && ' · ' + gameDate(game)}</small></span>
+            <small>{game.opening?.name || t('Unclassified opening')} · {[gameMode(game), siteName(game), gameDate(game)].filter(Boolean).join(' · ')}</small></span>
           <span className={'outcome ' + game.outcome.toLowerCase()}>{outcomeName(game.outcome)}</span>
           <span className="practice-status">
             {running ? <><Loader2 size={14} className="spin" /> {progress ? Math.round(progress.done / Math.max(1, progress.total) * 100) + '%' : t('Starting')}</>
@@ -61,7 +61,7 @@ export function PracticeMenu({ games, reports, drills, attempts, due, coach, job
         </button>
       })}
     </section> : <section className="panel empty"><span className="stat-icon"><Target size={23} /></span><h2>{t('No games to practice yet')}</h2>
-      <p>{t('Import your Chess.com games, then choose one here to practice its mistakes.')}</p>
+      <p>{t('Import your Chess.com or Lichess games, then choose one here to practice its mistakes.')}</p>
       <div className="actions"><button className="button primary" onClick={onImport}>{t('Import games')}</button>
         <button className="button ghost" onClick={onSample}><Play size={15} /> {t('Try a sample')}</button></div></section>}
   </>

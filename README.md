@@ -39,25 +39,25 @@ To ship an update, increase the version in `package.json` and run `corepack pnpm
 
 Mkhedari speaks Georgian (default), English, and Russian. Switch with the ქარ / EN / РУ buttons in the title bar or under Settings → General. Translations live in `src/locales/`; `node scripts/i18n-keys.mjs` lists any missing strings, and the tests fail if a language misses one.
 
-Open **Settings** from the gear at the bottom of the sidebar or press **Ctrl+,**. **General** holds language, training and sound. **Visual** has nine themes (Gold, Ember, Ocean, Aurora, Amethyst, Rosé, Nord, Sand and Mono), each with a dark and a light version, plus a pure black background for OLED screens, accent colours and layout options. **Board** shows every board style and piece set as a preview card, with coordinates, arrows, animation and puzzle orientation. Settings stay the same when you switch accounts, and each card can be reset on its own. Press **Ctrl+K** to search your games.
+Open **Settings** from the gear at the bottom of the sidebar or press **Ctrl+,**. **General** holds language, training and sound. **Visual** has ten themes (Lilac, the default, Gold, Ember, Ocean, Aurora, Amethyst, Rosé, Nord, Sand and Mono), each with a dark and a light version, plus a pure black background for OLED screens, accent colours and layout options. **Board** shows every board style and piece set as a preview card, with coordinates, arrows, animation and puzzle orientation. Settings stay the same when you switch accounts, and each card can be reset on its own. Press **Ctrl+K** to search your games.
 
 ## Fair play and security
 
 Mkhedari is a study tool for finished games. It is built so it cannot help during a game you are playing.
 
-- **Analysis board.** Play both colors with live Stockfish feedback, import a PGN from text or a file, or open recent finished games from a public Lichess account. Step through the moves or try a different continuation. Imported PGNs and the last Lichess sync are saved locally.
+- **Analysis board.** Play both colors with live Stockfish feedback, import a PGN from text or a file, or open one of your imported Chess.com or Lichess games. Step through the moves or try a different continuation. Imported PGNs are saved locally.
 - **Game report.** Accuracy for both players, an evaluation graph with the key moves marked, a count of every move grade, and accuracy in the opening, middlegame and endgame. **Start review** steps through the game with a verdict, the best line and an explanation for each move. Play your own move on the board to have Stockfish grade it, or open **Engine** for its three best lines.
-- **Chess.com review.** Full-game reports and practice positions use finished games verified against the public archive or the built-in sample.
-- **Read-only, public data.** The app reads Chess.com's public Published-Data API, one request at a time. It never signs in, never stores a password, never plays or sends moves, and never contacts the Chess.com website. Mkhedari is not affiliated with Chess.com.
+- **Finished games only.** Full-game reports and practice positions use finished games verified against Chess.com or Lichess, or the built-in sample.
+- **Read-only, public data.** The app reads the public Chess.com and Lichess APIs, one request at a time for each. It never signs in, never stores a password, never plays or sends moves, and never contacts the Chess.com website. Mkhedari is not affiliated with Chess.com or Lichess.
 - **Locked-down app.** The installed app has no DevTools or menu, refuses remote-debugging and inspector flags, denies all browser permissions (camera, microphone, notifications, and so on), blocks navigation, new windows, and webviews, and runs its page sandboxed with context isolation. Electron fuses disable `NODE_OPTIONS` and `--inspect`, and the app loads only from its packaged archive.
 
-Using engine help in a game you are playing breaks [Chess.com's Fair Play Policy](https://www.chess.com/legal/fair-play). Review your games after they end.
+Using engine help in a game you are playing breaks [Chess.com's Fair Play Policy](https://www.chess.com/legal/fair-play) and Lichess's rules. Review your games after they end.
 
 ## What you can study
 
 - Replay a whole game with an evaluation for each move. Jump to the largest turning points and compare the moves and likely replies on the board.
 - Retry key positions with optional hints. Solved positions return on a spaced schedule, and missed positions come back sooner.
-- Link a Chess.com and a Lichess account side by side. **Stats** has a tab for each with its own ratings, results and puzzles. Open either account from the sidebar to sync or remove it. Removing an account deletes its games and stats from this computer. Favorites stay, and the account on the site isn’t touched.
+- Link a Chess.com and a Lichess account side by side. Games from both appear in Home, Your games, Practice, Openings and the Analysis board, and you can filter by site. **Stats** has a tab for each with its own ratings, results and puzzles. Open either account from the sidebar to sync or remove it. Removing an account deletes its games and stats from this computer. Favorites stay, and the account on the site isn’t touched.
 - See which themes repeat across your games and which openings you have played most often.
 - **Home** shows your next game to review, recent games with their accuracy, a quick local game, your puzzle rating and streak, a position to practise, and your training over the last week. Set your level in Settings to match puzzles to it when you have no account.
 - Learn piece movement, captures, check, checkmate, stalemate, special moves, and opening principles through fixed board exercises. Each lesson finishes with three related puzzles.
@@ -68,7 +68,7 @@ Using engine help in a game you are playing breaks [Chess.com's Fair Play Policy
 - Keep favourite games. **Add to favorites** on a game saves it, with its review, to `favorites.json`, a separate file from your tracked games, so syncing, switching accounts or importing more games never removes it. Save one game or all favourites as a PGN file.
 - Practice endgame technique: basic mates, the ladder mate, the rule of the square, escorting a pawn, the Lucena position, and the Philidor defense.
 
-An import finds up to 25 recent standard games across the six newest available archive months. Repeated imports keep the games already saved and add newly found games. The app contacts Chess.com, and Lichess if you link it, to sync the profile, stats, and games, and contacts GitHub Releases when you check for updates. The tracked account, game history, puzzle progress, lessons, and reviews are saved to `study.json` (with a `.bak` copy) in the app’s profile folder. The app refreshes older account data when it opens.
+An import finds up to 25 recent standard games: on Chess.com across the six newest available archive months, on Lichess the newest 25 games. Lichess classical games train as rapid and correspondence games as daily. Repeated imports keep the games already saved and add newly found games. The app contacts Chess.com, and Lichess if you link it, to sync the profile, stats, and games, and contacts GitHub Releases when you check for updates. The tracked account, game history, puzzle progress, lessons, and reviews are saved to `study.json` (with a `.bak` copy) in the app’s profile folder. The app refreshes older account data when it opens.
 
 The Chess.com tab in **Stats** shows the tracked Chess.com profile, current and best game ratings, game results, the puzzle rating range, and Puzzle Rush scores where available. The Lichess tab shows the same for Lichess, with Puzzle Storm, Streak and Racer scores. It also shows your Mkhedari puzzle rating and study progress. Chess.com’s public stats usually report the puzzle rating range instead of the current puzzle rating.
 

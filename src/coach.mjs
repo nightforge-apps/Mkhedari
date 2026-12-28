@@ -106,9 +106,16 @@ export function buildCoachProfile(study = {}, now = Date.now()) {
   const games = (study.games || []).filter(game => modes.includes(game.timeClass))
   const reports = study.reports || {}
   const classes = Object.fromEntries(modes.map(mode => [mode, games.filter(game => game.timeClass === mode)]))
+  // Chess.com ratings set the level. Lichess fills in where Chess.com has none, except while its rating is provisional.
+  const lichessModes = study.lichess?.profile?.publicStats?.ratingsByMode || {}
+  const settled = speed => lichessModes['chess_' + speed]?.provisional ? null : lichessModes['chess_' + speed]?.current ?? null
+  const lichessRatings = { rapid: settled('rapid') ?? settled('classical'), blitz: settled('blitz'), bullet: settled('bullet'), daily: settled('correspondence') }
+  const siteRatings = {}
   const ratings = Object.fromEntries(modes.map(mode => {
     const stats = study.account?.publicStats?.ratingsByMode?.['chess_' + mode]
-    const rating = stats?.current ?? study.account?.ratings?.[mode] ?? null
+    const chesscom = stats?.current ?? study.account?.ratings?.[mode] ?? null
+    siteRatings[mode] = { chesscom, lichess: lichessRatings[mode] }
+    const rating = chesscom ?? lichessRatings[mode]
     const recentGames = classes[mode].filter(game => game.endTime && game.endTime >= current - recentSeconds).length
     const count = ['win', 'draw', 'loss'].reduce((total, outcome) => total + (stats?.record?.[outcome] || 0), 0)
     const lastPlayed = Math.max(stats?.lastPlayed || 0, ...classes[mode].map(game => game.endTime || 0)) || null
@@ -125,7 +132,7 @@ export function buildCoachProfile(study = {}, now = Date.now()) {
   const autoLevel = levelThresholds.findLast(item => gameRating >= item.min) ?? levelThresholds[0]
   const override = levelThresholds.find(item => item.id === settings.training.level)
   const level = (override || autoLevel).id
-  const tactics = study.account?.publicStats?.puzzles?.current
+  const tactics = study.account?.publicStats?.puzzles?.current ?? study.lichess?.profile?.publicStats?.puzzles?.current
   const targets = Object.fromEntries(modes.map(mode => [mode, puzzleTarget(override?.estimate ?? ratings[mode].rating ?? gameRating, tactics)]))
   const weaknessByMode = Object.fromEntries(modes.map(mode => [mode,
     findWeaknesses(classes[mode], reports, study.puzzles?.tracks?.[mode]?.themes).map(item => ({ ...item, mode }))]))
@@ -150,6 +157,6 @@ export function buildCoachProfile(study = {}, now = Date.now()) {
     ...(level === 'starter' && next ? [] : [{ kind: 'opening', lessonId: opening.id, label: opening.name }, { kind: 'endgame', lessonId: endgame.id, label: endgame.name }])
   ]
 
-  return { ratings, activeModes, mainTimeControl, level, gameRating, puzzleTargets: { mix: puzzleTarget(override?.estimate ?? gameRating, tactics), ...targets },
+  return { ratings, siteRatings, activeModes, mainTimeControl, level, gameRating, puzzleTargets: { mix: puzzleTarget(override?.estimate ?? gameRating, tactics), ...targets },
     weaknesses, weaknessByMode, openings, recommendations }
 }

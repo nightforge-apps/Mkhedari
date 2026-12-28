@@ -17,6 +17,8 @@ export const modes = { dark: 'Dark', light: 'Light', system: 'System' }
 // Each theme is a tinted neutral scale (hue h, chroma c) with its own default accent. The interface derives every
 // surface from these numbers in OKLCH, in both dark and light mode. Accent l is [dark mode, light mode] lightness.
 export const palettes = {
+  // Lilac is the logo's own colours: lavender on a deep violet.
+  lilac: { label: 'Lilac', h: 287, c: 0.036, accent: { h: 300, c: 0.09, l: [0.82, 0.47] } },
   gold: { label: 'Gold', h: 88, c: 0.007, accent: { h: 84, c: 0.1, l: [0.75, 0.54] } },
   ember: { label: 'Ember', h: 45, c: 0.01, accent: { h: 45, c: 0.115 } },
   ocean: { label: 'Ocean', h: 245, c: 0.016, accent: { h: 235, c: 0.095 } },
@@ -45,9 +47,9 @@ export const analysisDepths = { fast: 'Fast', normal: 'Normal', deep: 'Deep' }
 export const timeControls = { auto: 'Automatic', rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', daily: 'Daily' }
 
 export const defaults = {
-  board: { theme: 'wood', coordinates: 'inside', lastMove: true, legalDots: true, animation: 'normal', arrows: true, orientation: 'turn' },
+  board: { theme: 'lavender', coordinates: 'inside', lastMove: true, legalDots: true, animation: 'normal', arrows: true, orientation: 'turn' },
   pieces: { set: 'cburnett' },
-  interface: { language: defaultLanguage, mode: 'dark', palette: 'gold', look: 2, pureBlack: false, accent: 'theme', scale: 100, compact: false, reduceMotion: false, sounds: false, volume: 55 },
+  interface: { language: defaultLanguage, mode: 'dark', palette: 'lilac', look: 3, pureBlack: false, accent: 'theme', scale: 100, compact: false, reduceMotion: false, sounds: false, volume: 55 },
   training: { dailyGoal: null, timer: true, blitzSeconds: puzzleTracks.blitz.clock.seconds, bulletSeconds: puzzleTracks.bullet.clock.seconds,
     autoAdvance: false, hints: true, level: 'auto', timeControl: 'auto', analysisDepth: 'normal' }
 }
@@ -60,7 +62,7 @@ const validators = {
   board: { theme: keyOf(boardThemes), coordinates: oneOf('inside', 'outside', 'off'), lastMove: boolean, legalDots: boolean,
     animation: oneOf('off', 'fast', 'normal', 'slow'), arrows: boolean, orientation: oneOf('turn', 'white') },
   pieces: { set: keyOf(pieceSets) },
-  interface: { language: keyOf(languages), mode: keyOf(modes), palette: keyOf(palettes), look: oneOf(2), pureBlack: boolean, accent: keyOf(accents), scale: integer(90, 125), compact: boolean,
+  interface: { language: keyOf(languages), mode: keyOf(modes), palette: keyOf(palettes), look: oneOf(3), pureBlack: boolean, accent: keyOf(accents), scale: integer(90, 125), compact: boolean,
     reduceMotion: boolean, sounds: boolean, volume: integer(0, 100) },
   training: { dailyGoal: integer(5, 50), timer: boolean, blitzSeconds: integer(...puzzleTracks.blitz.clock.range), bulletSeconds: integer(...puzzleTracks.bullet.clock.range),
     autoAdvance: boolean, hints: boolean, level: keyOf(levels), timeControl: keyOf(timeControls), analysisDepth: keyOf(analysisDepths) }
@@ -72,9 +74,15 @@ function migrate(saved) {
   let ui = saved?.interface
   if (!ui) return saved
   if (ui.mode === undefined && Object.hasOwn(modes, ui.theme)) ui = { ...ui, mode: ui.theme, accent: oldAccents[ui.accent] ?? ui.accent }
-  // Look 2 replaced Nord with Gold as the default. Nord saved before that was the old default; picked since, it stays.
-  if (ui.look === undefined && ui.palette === 'nord') ui = { ...ui, palette: defaults.interface.palette }
-  return { ...saved, interface: ui }
+  // The default was Nord, then Gold with a wooden board (look 2), and is now Lilac with a lavender one (look 3).
+  // A saved old default moves to the new one; anything picked since stays.
+  let { board } = saved
+  if (ui.look !== defaults.interface.look) {
+    if (ui.palette === (ui.look === 2 ? 'gold' : 'nord')) ui = { ...ui, palette: defaults.interface.palette }
+    if (board?.theme === 'wood') board = { ...board, theme: defaults.board.theme }
+    ui = { ...ui, look: defaults.interface.look }
+  }
+  return { ...saved, interface: ui, board }
 }
 
 export function readSettings(input) {

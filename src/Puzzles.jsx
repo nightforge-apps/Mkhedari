@@ -3,7 +3,7 @@ import { Chess } from 'chess.js'
 import { ArrowLeft, Clock3, Crown, Eye, Flame, Lightbulb, Puzzle, RotateCcw, Percent,
   Swords, Target, Trophy, Zap } from 'lucide-react'
 import { Board } from './Board.jsx'
-import { PageTitle } from './Overview.jsx'
+import { PageTitle, siteOptions } from './Overview.jsx'
 import puzzles from './puzzles.json'
 import { phases, pickPuzzle, puzzleRecord, puzzleTiming, puzzleTracks, themeGroups, themes, today, trackPuzzleRecord } from './puzzle-data.mjs'
 import { playSound, usePreferences } from './preferences.jsx'
@@ -64,11 +64,11 @@ export function PuzzleHome({ record, coach, onStart }) {
     <div className="puzzle-track-grid">{tracks.map(track => {
       const config = puzzleTracks[track]
       const data = trackPuzzleRecord(record, track, coach.puzzleTargets[track])
-      const chessRating = coach.ratings[track]?.rating
+      const siteRatings = siteOptions.filter(([site]) => coach.siteRatings[track]?.[site] != null).map(([site, label]) => coach.siteRatings[track][site] + ' ' + label).join(' · ')
       return <section className="panel section-panel puzzle-track" key={track}>
         <div className="section-head"><h2>{t(config.label)}</h2>{track === recommended && <small className="topic-label">{t('Recommended')}</small>}</div>
         <p>{t(config.description)}</p>
-        <p><strong>{t('{n} puzzle rating', { n: data.rating })}</strong>{chessRating != null && <small className="muted"> · {chessRating} Chess.com</small>}</p>
+        <p><strong>{t('{n} puzzle rating', { n: data.rating })}</strong>{siteRatings && <small className="muted"> · {siteRatings}</small>}</p>
         <button className={'button ' + (track === recommended ? 'primary' : 'secondary')}
           onClick={() => onStart(track === 'mix' ? { kind: 'mix' } : { kind: 'track', value: track })}>
           <Puzzle size={16} /> {track === 'mix' ? t('Start solving') : t('Train {track}', { track: t(config.label) })}

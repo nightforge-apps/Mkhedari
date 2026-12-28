@@ -4,24 +4,34 @@ import { readOnboarding } from './coach.mjs'
 import { migratePuzzleTracks, puzzleRecord } from './puzzle-data.mjs'
 
 export function restoreStudy(saved) {
-  const initial = { username: '', games: [], reports: {}, attempts: {}, completed: {}, profiles: {} }
+  const initial = { username: '', games: [], reports: {}, attempts: {}, completed: {}, profiles: {}, lichess: null, lichessProfiles: {} }
   const profiles = Object.fromEntries(Object.entries(saved?.profiles || {}).map(([key, profile]) =>
     [key, { ...profile, puzzles: migratePuzzleTracks(profile?.puzzles), onboarding: readOnboarding(profile?.onboarding), coachProfile: profile?.coachProfile ?? null }]))
   return { ...initial, ...saved, profiles, puzzles: migratePuzzleTracks(saved?.puzzles), settings: readSettings(saved?.settings),
     onboarding: readOnboarding(saved?.onboarding), coachProfile: saved?.coachProfile ?? null }
 }
 
+// Each game, report and practice result belongs to the site its game came from.
+export const siteNames = { chesscom: 'Chess.com', lichess: 'Lichess' }
+const siteOf = id => id.startsWith('https://lichess.org/') ? 'lichess' : id.startsWith(sample.id) ? 'sample' : 'chesscom'
+export const gameSite = game => siteOf(game.id)
+const pick = (map, test) => Object.fromEntries(Object.entries(map || {}).filter(([id]) => test(siteOf(id))))
+const newestFirst = games => [...games].sort((first, second) => (second.endTime || 0) - (first.endTime || 0))
+const siteData = (study, test) => ({
+  games: study.games.filter(game => test(gameSite(game))), reports: pick(study.reports, test), attempts: pick(study.attempts, test)
+})
+const joinData = (first, second) => ({
+  games: newestFirst([...(first?.games || []), ...second.games]),
+  reports: { ...first?.reports, ...second.reports }, attempts: { ...first?.attempts, ...second.attempts }
+})
+
 export function trackAccount(study, username, account) {
   if (study.username === username) return { ...study, account: mergeProfile(study.account, account) }
 
   const profiles = { ...study.profiles }
-  const examples = study.games.filter(game => game.timeClass === 'sample')
-  const exampleReports = Object.entries(study.reports).filter(([id]) => id === sample.id)
-  const exampleAttempts = Object.entries(study.attempts).filter(([id]) => id.startsWith(sample.id + '#'))
   if (study.username) {
     profiles['@' + study.username] = {
-      games: study.games.filter(game => game.timeClass !== 'sample'),
-      reports: study.reports, attempts: study.attempts, account: study.account, syncedAt: study.syncedAt,
+      ...siteData(study, site => site === 'chesscom'), account: study.account, syncedAt: study.syncedAt,
       puzzles: study.puzzles, completed: study.completed, coachProfile: study.coachProfile, onboarding: study.onboarding
     }
   }
@@ -30,9 +40,7 @@ export function trackAccount(study, username, account) {
   delete profiles['@' + username]
   return {
     ...study, username, profiles, account: mergeProfile(saved?.account, account), syncedAt: saved?.syncedAt,
-    games: [...(saved?.games || []), ...examples],
-    reports: { ...saved?.reports, ...Object.fromEntries(exampleReports) },
-    attempts: { ...saved?.attempts, ...Object.fromEntries(exampleAttempts) },
+    ...joinData(saved, siteData(study, site => site !== 'chesscom')),
     // Progress made while no account was linked moves to the account you link next.
     puzzles: migratePuzzleTracks(study.username ? saved?.puzzles : fuller(study.puzzles, saved?.puzzles)),
     completed: study.username ? saved?.completed || {} : { ...saved?.completed, ...study.completed },
@@ -40,24 +48,36 @@ export function trackAccount(study, username, account) {
   }
 }
 
+// Links a Lichess account or refreshes it. Another Lichess account linked before is remembered with its games.
+export function trackLichess(study, { games, ...lichess }) {
+  const profiles = { ...study.lichessProfiles }
+  const key = name => '@' + name.toLowerCase()
+  let next = study
+  if (study.lichess && key(study.lichess.name) !== key(lichess.name)) {
+    profiles[key(study.lichess.name)] = { lichess: study.lichess, ...siteData(study, site => site === 'lichess') }
+    next = { ...study, ...siteData(study, site => site !== 'lichess') }
+  }
+  const saved = profiles[key(lichess.name)]
+  delete profiles[key(lichess.name)]
+  return addGames({ ...next, ...(saved && joinData(saved, next)), lichess, lichessProfiles: profiles }, games)
+}
+
 const puzzleAttempts = puzzles => puzzles ? puzzleRecord(puzzles).attempts : -1
 const fuller = (first, second) => puzzleAttempts(second) > puzzleAttempts(first) ? second : first
+const without = (map, key) => Object.fromEntries(Object.entries(map || {}).filter(([name]) => name !== key))
 
 // Unlinking the current account deletes its games, reports and practice results. Puzzles and lessons are your own
 // training, so they stay. A previously tracked account is deleted with everything saved for it.
 export function removeAccount(study, username) {
-  if (study.username !== username) {
-    const profiles = { ...study.profiles }
-    delete profiles['@' + username]
-    return { ...study, profiles }
+  if (study.username !== username) return { ...study, profiles: without(study.profiles, '@' + username) }
+  return { ...study, username: '', account: null, syncedAt: undefined, ...siteData(study, site => site !== 'chesscom') }
+}
+
+export function removeLichess(study, name) {
+  if (study.lichess?.name.toLowerCase() !== name.toLowerCase()) {
+    return { ...study, lichessProfiles: without(study.lichessProfiles, '@' + name.toLowerCase()) }
   }
-  const examples = (map, test) => Object.fromEntries(Object.entries(map).filter(([id]) => test(id)))
-  return {
-    ...study, username: '', account: null, syncedAt: undefined,
-    games: study.games.filter(game => game.timeClass === 'sample'),
-    reports: examples(study.reports, id => id === sample.id),
-    attempts: examples(study.attempts, id => id.startsWith(sample.id + '#'))
-  }
+  return { ...study, lichess: null, ...siteData(study, site => site !== 'lichess') }
 }
 
 function mergeProfile(saved, profile) {
@@ -69,8 +89,11 @@ function mergeProfile(saved, profile) {
   }
 }
 
-export function mergeGames(study, games, now = Date.now()) {
+function addGames(study, games) {
   const merged = new Map([...study.games, ...games].map(game => [game.id, game]))
-  const allGames = [...merged.values()].sort((first, second) => (second.endTime || 0) - (first.endTime || 0))
-  return { ...study, games: allGames, syncedAt: now }
+  return { ...study, games: newestFirst(merged.values()) }
+}
+
+export function mergeGames(study, games, now = Date.now()) {
+  return { ...addGames(study, games), syncedAt: now }
 }

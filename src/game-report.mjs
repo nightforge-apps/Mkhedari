@@ -29,6 +29,9 @@ const header = (pgn, name) => pgn.match(new RegExp('^\\[' + name + ' "([^"]*)"\\
 export function readTimeControl(text) {
   const daily = text?.match(/^1\/(\d+)$/)
   if (daily) return { days: Math.max(1, Math.round(Number(daily[1]) / 86400)) }
+  // Lichess writes "14 days per move".
+  const correspondence = text?.match(/^(\d+) days? per move$/)
+  if (correspondence) return { days: Number(correspondence[1]) }
   const clock = text?.match(/^(\d+)(?:\+(\d+))?$/)
   if (!clock) return null
   const base = Number(clock[1])

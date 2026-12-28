@@ -11,7 +11,7 @@ import { reviewSections } from './explain.mjs'
 import { Explanation, moveSection } from './Explanation.jsx'
 import { countClasses, gameInfo, gameSummary, phaseAccuracy, replayGame } from './game-report.mjs'
 import { t, translateText } from './i18n.mjs'
-import { modeName, outcomeName, Segmented, versus } from './Overview.jsx'
+import { gameMode, outcomeName, Segmented, siteName, versus } from './Overview.jsx'
 import { usePreferences } from './preferences.jsx'
 
 const tally = ['book', 'brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder']
@@ -206,7 +206,7 @@ export function Review({ game, report, account, progress, busy, favorite, onBack
   return <div className="game-report">
     <header className="report-header">
       <button type="button" className="icon-button" onClick={onBack} title={t('Your games')} aria-label={t('Back to your games')}><ArrowLeft size={18} /></button>
-      <div><h1>{versus(game)}</h1><p>{[game.opening?.name || t('Unclassified opening'), modeName(game.timeClass), info.timeControl?.label].filter(Boolean).join(' · ')}</p></div>
+      <div><h1>{versus(game)}</h1><p>{[game.opening?.name || t('Unclassified opening'), gameMode(game), info.timeControl?.label, siteName(game)].filter(Boolean).join(' · ')}</p></div>
       <button type="button" className={'icon-button favorite-toggle' + (favorite ? ' on' : '')} aria-pressed={!!favorite} onClick={onFavorite}
         title={t(favorite ? 'In favorites' : 'Add to favorites')} aria-label={t(favorite ? 'In favorites' : 'Add to favorites')}><Star size={18} fill={favorite ? 'currentColor' : 'none'} /></button>
       <button type="button" className="icon-button" onClick={onExport} title={t('Save as PGN')} aria-label={t('Save as PGN')}><Download size={18} /></button>

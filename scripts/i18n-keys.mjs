@@ -84,7 +84,7 @@ export const externalKeys = [
   'Used for the interface, lessons and Stockfish’s explanations.', 'How puzzles and practice behave.',
   'Short tones for moves, captures and puzzle results.', 'Each theme has a dark and a light version. The previews show the current mode.',
   'Used for buttons, progress bars, and highlighted items.', 'Automatic sets 5 for new players and 10 for everyone else.',
-  'Blitz and bullet puzzles count down.', 'Automatic follows your Chess.com rating.', 'Automatic uses the time control you play most.',
+  'Blitz and bullet puzzles count down.', 'Automatic follows your Chess.com rating, or Lichess when Chess.com has none.', 'Automatic uses the time control you play most.',
   'True black in dark mode. Suits OLED screens.', 'Show only icons in the sidebar.', 'Fewer animations. Windows’ own setting is always respected.',
   'To analyze', 'never', 'Every endgame type, matched to your rating.', 'Opposition, races, and breakthroughs.',
   'Active rooks and cutting off the king.', 'Color complexes and passed pawns.', 'Forks and outposts.', 'Checks and mating nets.',
@@ -110,13 +110,9 @@ export const externalKeys = [
   'Best Puzzle Racer',
   'Games played',
   'Correspondence',
-  'Its imported games, reports and practice results will be deleted from this computer. Favorites, puzzles and lessons stay. The account on Chess.com is not affected.',
-  'Its imported games, reports, puzzles and lessons will be deleted from this computer. Favorites stay. The account on Chess.com is not affected.',
-  'Its ratings, stats and recent games will be deleted from this computer. The account on Lichess is not affected.',
+  'Its imported games, reports and practice results will be deleted from this computer. Favorites, puzzles and lessons stay. The account on {site} is not affected.',
+  'Its imported games, reports, puzzles and lessons will be deleted from this computer. Favorites stay. The account on {site} is not affected.',
   'Classical',
-  'Account not found.',
-  'Try again in a few minutes.',
-  'Could not refresh Lichess.',
   'Chess.com game ratings',
   'Chess.com has no rated games for this profile yet.',
   'Sync Chess.com to load your ratings.',
@@ -139,13 +135,14 @@ export const externalKeys = [
   'There was a more precise move.', 'This lets the advantage slip.', 'A winning chance was missed here.',
   'This seriously damages the position.',
   'This game could not be analyzed.', 'Analysis requires a finished game.', 'Stockfish did not return an evaluation.',
-  'Enter a Chess.com username.', 'Chess.com returned an unexpected archive response.', 'Chess.com returned an unexpected games response.',
+  'Enter a Chess.com username.', 'Enter a Lichess username.', 'Could not reach Lichess. Check your connection and try again.', 'Lichess could not find that username.',
+  'Lichess is limiting requests. Try again in a few minutes.', 'An account sync is already in progress. Try again when it finishes.', 'Chess.com returned an unexpected archive response.', 'Chess.com returned an unexpected games response.',
   'Could not start the update. Try again.', 'Updates are unavailable in this build.', 'Could not check for updates. Try again in a moment.',
   'Could not download the update. Try again.', 'Wait for the current import or analysis to finish before restarting.',
   'Could not reach Chess.com. Check your connection and try again.', 'Chess.com could not find that username or archive.',
   'Chess.com is limiting requests. Try again in a few minutes.', 'In-app updates are available in the installed Windows app.',
   'This build has no update server.', 'An import is in progress.', 'An analysis is in progress.',
-  'Only finished games imported from Chess.com can be analyzed.', 'Nothing to export.', 'Practice positions must come from a finished, imported game.'
+  'Only finished games imported from Chess.com or Lichess can be analyzed.', 'Nothing to export.', 'Practice positions must come from a finished, imported game.'
 ]
 
 export const allKeys = () => [...new Set([...translationKeys(), ...externalKeys])].sort()

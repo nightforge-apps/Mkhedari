@@ -8,7 +8,7 @@ import { fetchProfile, importGames } from './import.mjs'
 import { analyzeGame, analyzePosition, closePracticeEngine, engineLines, evaluateMove } from './analyze.mjs'
 import { FairPlay } from './fairplay.mjs'
 import { createUpdates } from './updates.mjs'
-import { fetchLichess } from './lichess.mjs'
+import { fetchLichess, finishedMoves } from './lichess.mjs'
 import { sample } from '../src/study-data.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -21,6 +21,7 @@ const titleBarHeight = 60
 
 let window
 let importing = false
+let importingLichess = false
 let analyzing = false
 
 // The installed app refuses debugger and DevTools hooks, so its engine cannot be driven from outside the UI.
@@ -50,6 +51,29 @@ function fetchChessJson(url) {
   const result = chessQueue.then(run, run)
   chessQueue = result.catch(() => {})
   return result
+}
+
+// Lichess gets one request at a time too.
+let lichessQueue = Promise.resolve()
+
+function fetchLichessText(path, accept) {
+  const run = () => requestLichess(path, accept)
+  const result = lichessQueue.then(run, run)
+  lichessQueue = result.catch(() => {})
+  return result
+}
+
+async function requestLichess(path, accept) {
+  let response
+  try {
+    response = await net.fetch('https://lichess.org/' + path, { headers: { Accept: accept }, redirect: 'error', signal: AbortSignal.timeout(25000) })
+  } catch {
+    throw new Error('Could not reach Lichess. Check your connection and try again.')
+  }
+  if (response.status === 404) throw new Error('Lichess could not find that username.')
+  if (response.status === 429) throw new Error('Lichess is limiting requests. Try again in a few minutes.')
+  if (!response.ok) throw new Error('Could not reach Lichess. Check your connection and try again.')
+  return response.text()
 }
 
 async function requestChessJson(url) {
@@ -153,7 +177,7 @@ function loadWindow() {
     title: 'Mkhedari',
     icon: join(root, process.platform === 'win32' ? 'build/icon.ico' : 'build/icon.png'),
     show: false,
-    backgroundColor: supportsMica ? '#00000000' : '#262521',
+    backgroundColor: supportsMica ? '#00000000' : '#25233a',
     backgroundMaterial: supportsMica ? 'mica' : undefined,
     titleBarStyle: 'hidden',
     titleBarOverlay: {
@@ -200,7 +224,7 @@ app.whenReady().then(() => {
       symbolColor: light ? '#2a2830' : '#e6e4ec', height: titleBarHeight
     })
   })
-  fairPlay = new FairPlay(join(app.getPath('userData'), 'verified-games.json'), fetchChessJson, [sample.pgn])
+  fairPlay = new FairPlay(join(app.getPath('userData'), 'verified-games.json'), fetchChessJson, [sample.pgn], id => finishedMoves(id, fetchLichessText))
   let unavailable
   let manual = null
   if (isWindows && app.isPackaged && process.env.PORTABLE_EXECUTABLE_FILE) {
@@ -222,7 +246,7 @@ app.whenReady().then(() => {
   }
   const updates = createUpdates({
     version: app.getVersion(), updater: unavailable || manual ? null : electronUpdater.autoUpdater, manual, unavailable,
-    isBusy: () => importing || analyzing,
+    isBusy: () => importing || importingLichess || analyzing,
     onChange: state => {
       if (window && !window.isDestroyed()) window.webContents.send('updates:state', state)
     }
@@ -256,7 +280,7 @@ app.whenReady().then(() => {
     setTaskbarProgress(2, 'indeterminate')
     try {
       if (!(await fairPlay.verify(pgn))) {
-        throw new Error('Only finished games imported from Chess.com can be analyzed.')
+        throw new Error('Only finished games imported from Chess.com or Lichess can be analyzed.')
       }
       return await analyzeGame(pgn, color, progress => {
         const scan = progress.stage === 'Scanning positions'
@@ -319,13 +343,15 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('study:lichess', async (event, name) => {
     if (event.sender !== window?.webContents) throw new Error('Unexpected sender.')
-    return fetchLichess(name, async (path, accept) => {
-      const response = await net.fetch('https://lichess.org/api/' + path, {
-        headers: { Accept: accept }, redirect: 'error', signal: AbortSignal.timeout(20000)
-      })
-      if (!response.ok) throw new Error('Lichess HTTP ' + response.status)
-      return response.text()
-    })
+    if (importingLichess) throw new Error('An import is in progress.')
+    importingLichess = true
+    try {
+      const result = await fetchLichess(name, fetchLichessText)
+      fairPlay.register(result.games.map(game => game.pgn))
+      return result
+    } finally {
+      importingLichess = false
+    }
   })
   ipcMain.handle('study:local-position', (event, fen, uci) => {
     if (event.sender !== window?.webContents || typeof fen !== 'string' || !fenPattern.test(fen)

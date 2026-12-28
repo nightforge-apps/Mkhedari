@@ -7,7 +7,7 @@ const text = (value, max) => typeof value === 'string' && value.length <= max ? 
 export function toFavorite(game, report, username, now = Date.now()) {
   return {
     id: game.id, pgn: game.pgn, opponent: game.opponent, color: game.color, outcome: game.outcome,
-    timeClass: game.timeClass, opening: game.opening || null, endTime: game.endTime || null,
+    timeClass: game.timeClass, ...(game.speed && { speed: game.speed }), opening: game.opening || null, endTime: game.endTime || null,
     username: username || null, savedAt: now, report: report || null
   }
 }

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 
-// Verify Chess.com reports and practice positions against finished archived games.
+// Reports and practice positions are only for finished games. Each one is checked against Chess.com or Lichess.
 
 const origin = 'https://api.chess.com'
 const finished = ['1-0', '0-1', '1/2-1/2']
@@ -19,9 +19,10 @@ function moveList(pgn) {
 }
 
 export class FairPlay {
-  constructor(file, fetchJson, trusted = []) {
+  constructor(file, fetchJson, trusted = [], lichessMoves = async () => null) {
     this.file = file
     this.fetchJson = fetchJson
+    this.lichessMoves = lichessMoves
     this.trusted = new Set(trusted.map(hashPgn))
     try {
       const saved = JSON.parse(readFileSync(file, 'utf8'))
@@ -35,7 +36,7 @@ export class FairPlay {
     try { writeFileSync(this.file, JSON.stringify({ games: [...this.verified].slice(-maxEntries) })) } catch {}
   }
 
-  // Games fetched straight from the Chess.com archive by the importer.
+  // Games fetched straight from Chess.com or Lichess by the importer.
   register(pgns) {
     for (const pgn of pgns) if (typeof pgn === 'string') this.verified.add(hashPgn(pgn))
     this.save()
@@ -46,11 +47,13 @@ export class FairPlay {
     return this.trusted.has(key) || this.verified.has(key)
   }
 
-  // For games saved before verification existed: look the game up in the public archive and compare the moves.
+  // For games the list no longer holds: look the game up on its site and compare the moves.
   async lookUp(pgn) {
     const { chess, moves } = moveList(pgn)
     const headers = chess.getHeaders()
     if (!finished.includes(headers.Result) || !moves.length) return false
+    const lichessId = headers.Site?.match(/^https:\/\/lichess\.org\/(?:game\/)?(\w{8})$/)?.[1]
+    if (lichessId) return (await this.lichessMoves(lichessId)) === moves.map(move => move.san).join(' ')
     const link = headers.Link || ''
     if (!/^https:\/\/www\.chess\.com\/game\/(live|daily)\/\d+$/.test(link)) return false
     const months = new Set([headers.EndDate, headers.Date, headers.UTCDate]

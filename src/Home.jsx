@@ -2,13 +2,14 @@ import React, { useMemo, useState } from 'react'
 import { ArrowRight, Crosshair, FileText, Flame, Play, RefreshCw } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { timeAgo } from './Account.jsx'
+import { siteNames } from './accounts.mjs'
 import { dailyActivity, dayStreak, shareMix, weeklyActivity } from './activity.mjs'
 import { MiniBoard } from './Board.jsx'
 import { formatName, GameTable } from './GameTable.jsx'
-import { formatDate, formatNumber, t, tn, translateText } from './i18n.mjs'
+import { formatDate, formatNumber, t, tn } from './i18n.mjs'
 import { initialFen } from './local-match.mjs'
 import { NavIcon } from './nav-icons.jsx'
-import { outcomeName, Segmented, versus } from './Overview.jsx'
+import { cleanError, outcomeName, Segmented, siteName, siteOptions, versus } from './Overview.jsx'
 import { usePreferences } from './preferences.jsx'
 import { puzzleRecord, themes } from './puzzle-data.mjs'
 import { dailyPuzzleGoal } from './settings.mjs'
@@ -85,7 +86,7 @@ function LatestGame({ game, report, busy, onOpen, onAnalyze }) {
     <div className="latest-copy">
       <span className="eyebrow">{t(report ? 'Latest report' : 'Next game to review')}</span>
       <h2><span className={'result-word ' + game.outcome.toLowerCase()}>{outcomeName(game.outcome)}</span> {versus(game)}</h2>
-      <p>{[game.opening?.name || t('Unclassified opening'), formatName(game), game.endTime && timeAgo(game.endTime * 1000)].filter(Boolean).join(' · ')}</p>
+      <p>{[game.opening?.name || t('Unclassified opening'), formatName(game), siteName(game), game.endTime && timeAgo(game.endTime * 1000)].filter(Boolean).join(' · ')}</p>
       <div className="actions">{report
         ? <button className="button primary large" onClick={onOpen}>{t('Open report')}</button>
         : <button className="button primary large" onClick={onAnalyze} disabled={busy}><Crosshair size={18} /> {t('Analyze game')}</button>}
@@ -97,23 +98,26 @@ function LatestGame({ game, report, busy, onOpen, onAnalyze }) {
 }
 
 function ConnectPanel({ busy, onImport, onAnalysis, onSample }) {
+  const [site, setSite] = useState('chesscom')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const label = t('{site} username', { site: siteNames[site] })
   async function submit(event) {
     event.preventDefault()
     setError('')
-    try { await onImport(name) }
-    catch (failure) { setError(translateText(failure.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ''))) }
+    try { await onImport(site, name) }
+    catch (failure) { setError(cleanError(failure)) }
   }
   return <section className="panel connect-panel">
     <NavIcon id="analysis" />
-    <div className="connect-copy"><h2>{t('Review your games with Stockfish')}</h2><p>{t('Enter your Chess.com username to load your recent finished games.')}</p></div>
+    <div className="connect-copy"><h2>{t('Review your games with Stockfish')}</h2><p>{t('Enter your Chess.com or Lichess username to load your recent finished games.')}</p></div>
+    <Segmented value={site} options={siteOptions} label={t('Site')} onChange={next => { if (!busy) { setSite(next); setError('') } }} />
     <form onSubmit={submit}>
-      <input aria-label={t('Chess.com username')} placeholder={t('Chess.com username')} value={name} onChange={event => setName(event.target.value)} required maxLength={30} spellCheck="false" autoComplete="off" disabled={busy} />
+      <input aria-label={label} placeholder={label} value={name} onChange={event => setName(event.target.value)} required maxLength={30} spellCheck="false" autoComplete="off" disabled={busy} />
       <button className="button primary large" disabled={busy || !name.trim()}>{busy ? <><span className="spinner" /> {t('Importing…')}</> : t('Fetch my games')}</button>
     </form>
     {error && <p className="error" role="alert">{error}</p>}
-    <div className="actions"><button className="button secondary" onClick={onAnalysis}><FileText size={16} /> {t('PGN and Lichess')}</button>
+    <div className="actions"><button className="button secondary" onClick={onAnalysis}><FileText size={16} /> {t('Import PGN')}</button>
       <button className="button ghost" onClick={onSample}><Play size={15} /> {t('Try a sample')}</button></div>
   </section>
 }
@@ -130,7 +134,7 @@ function PlayCard({ onPlay }) {
   </section>
 }
 
-export function Home({ games, reports, drills, due, attempts, username, account, puzzles, coach, job, syncing, onImport, onAnalysis, onSample, onGames, onGame, onAnalyze,
+export function Home({ games, reports, drills, due, attempts, name, linked, puzzles, coach, job, syncing, onImport, onAnalysis, onSample, onGames, onGame, onAnalyze,
   onManage, onSync, onPlay, onPractice, onDrill, onPuzzles }) {
   const settings = usePreferences()
   const imported = games.filter(game => game.timeClass !== 'sample')
@@ -142,14 +146,14 @@ export function Home({ games, reports, drills, due, attempts, username, account,
   const next = drills.find(drill => (attempts[drill.id]?.dueAt || 0) <= Date.now())
   const busy = !!job || syncing
   return <div className="home">
-    <header className="home-head"><h1>{greeting(account?.username || username)}</h1>
+    <header className="home-head"><h1>{greeting(name)}</h1>
       <span className="streak-pill" title={t('Days in a row with at least one puzzle')}><Flame size={19} fill="currentColor" aria-hidden="true" /> {tn(streak, '{n} day streak', '{n} day streak')}</span></header>
     {featured ? <LatestGame game={featured} report={reports[featured.id]} busy={busy} onOpen={() => onGame(featured)} onAnalyze={() => onAnalyze(featured)} />
       : <ConnectPanel busy={busy} onImport={onImport} onAnalysis={onAnalysis} onSample={onSample} />}
     <div className="home-main">
       <section className="recent-games">
         <div className="recent-head"><h2><NavIcon id="games" /> {t('My recent games')}</h2>
-          {username && <><button className="text-button accent" onClick={onManage}>{t('Manage account')}</button>
+          {linked && <><button className="text-button accent" onClick={onManage}>{t('Manage account')}</button>
             <button className="text-button" onClick={onSync} disabled={busy}><RefreshCw size={16} className={syncing ? 'spin' : ''} /> {t('Sync games')}</button></>}</div>
         <div className="panel">{games.length ? <><GameTable games={games.slice(0, 5)} reports={reports} onGame={onGame} />
           <button className="button secondary view-more" onClick={onGames}>{t('View all games')} <ArrowRight size={17} /></button></>

@@ -5,7 +5,8 @@ import { Board } from './Board.jsx'
 import { ClassIcon } from './classes.jsx'
 import { EnginePanel, useEngineLines, useMoveFeedback } from './EnginePanel.jsx'
 import { EvalBar } from './EvalBar.jsx'
-import { PageTitle } from './Overview.jsx'
+import { gameSite } from './accounts.mjs'
+import { gameMode, outcomeName, PageTitle, siteOptions, versus } from './Overview.jsx'
 import { t } from './i18n.mjs'
 
 const moveQuality = {
@@ -13,34 +14,25 @@ const moveQuality = {
 }
 const historyKeys = { ArrowLeft: 'previous', ArrowRight: 'next', Home: 'first', End: 'last' }
 
-function LichessTracker({ account, busy, onSync, open }) {
-  const [name, setName] = useState(account?.name || '')
-  const [error, setError] = useState('')
-  async function sync() {
-    setError('')
-    try { await onSync(name.trim()) } catch (failure) { setError(failure.message) }
-  }
-  useEffect(() => {
-    if (account && !busy && Date.now() - account.syncedAt > 3600000) void sync()
-  }, [])
+// Opens one of the imported games on the free analysis board.
+function YourGames({ games, names, busy, onSync, onConnect, open }) {
   return <section className="match-sheet analysis-tracker">
-    <h2>Lichess{account && ' · ' + account.name}</h2>
-    <form onSubmit={event => { event.preventDefault(); void sync() }}>
-      <input aria-label={t('Lichess username')} placeholder={t('Lichess username')} value={name} required pattern="[a-zA-Z0-9_\-]{2,30}" maxLength={30}
-        disabled={busy} onChange={event => setName(event.target.value)} />
-      <button className="button secondary" disabled={busy}><RefreshCw size={15}/>{busy ? t('Importing…') : t('Sync new games')}</button>
-    </form>
-    {account && <div className="tracker-games">
-      <span>{Object.entries(account.ratings).map(([mode, value]) => t(mode[0].toUpperCase() + mode.slice(1)) + ' ' + value).join(' · ')}</span>
-      {account.games.length ? <select aria-label={t('Recent games')} value="" onChange={e => open(account.games.find(game => game.id === e.target.value))}>
-        <option value="" disabled>{t('Recent games')}</option>{account.games.map(game => <option value={game.id} key={game.id}>{game.title}</option>)}
-      </select> : <span>{t('No recent games.')}</span>}
-    </div>}
-    {error && <p role="alert">{t(error)}</p>}
+    <h2>{t('Your games')}</h2>
+    <div className="tracker-games">
+      {siteOptions.map(([site, label]) => {
+        const list = games.filter(game => gameSite(game) === site)
+        return !names[site] ? <button key={site} className="button secondary" onClick={() => onConnect(site)}>{t(site === 'lichess' ? 'Connect Lichess' : 'Connect Chess.com')}</button>
+          : list.length ? <select key={site} aria-label={label} value="" onChange={event => open(list.find(game => game.id === event.target.value))}>
+            <option value="" disabled>{label + ' · ' + names[site]}</option>
+            {list.slice(0, 50).map(game => <option key={game.id} value={game.id}>{[versus(game), outcomeName(game.outcome), gameMode(game)].join(' · ')}</option>)}
+          </select> : <span key={site}>{label} · {t('No recent games.')}</span>
+      })}
+      {(names.chesscom || names.lichess) && <button className="button secondary" disabled={busy} onClick={onSync}><RefreshCw size={15} className={busy ? 'spin' : ''} /> {t('Sync new games')}</button>}
+    </div>
   </section>
 }
 
-export function AnalysisBoard({ session, setSession, library, account, lichessBusy, onSyncLichess, saveGame }) {
+export function AnalysisBoard({ session, setSession, library, games, names, syncing, onSync, onConnect, saveGame }) {
   const { moves, ply, title, original } = session
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -119,7 +111,7 @@ export function AnalysisBoard({ session, setSession, library, account, lichessBu
   const status = position.isCheckmate() ? 'Checkmate' : position.isDraw() ? 'Draw' : position.turn() === 'w' ? 'White to move' : 'Black to move'
   return <div className="match-page analysis-page">
     <PageTitle title={t('Analysis board')} />
-    <LichessTracker key={account?.name} account={account} busy={lichessBusy} onSync={onSyncLichess} open={game => load(game.pgn)} />
+    <YourGames games={games} names={names} busy={syncing} onSync={onSync} onConnect={onConnect} open={game => load(game.pgn)} />
     <div className="study-grid match-layout">
       <div className="match-position" ref={positionPanel} tabIndex={-1} onPointerDown={event => {
         // Pointer play leaves the history shortcuts active. Tab into the grid to play by keyboard.

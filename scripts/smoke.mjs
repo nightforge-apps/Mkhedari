@@ -21,8 +21,12 @@ try {
   await page.screenshot({ path: 'test-results/overview.png' })
 
   for (const site of ['Chess.com', 'Lichess']) {
+    await page.locator('.connect-panel').getByRole('radio', { name: site }).click()
+    await expect(page.locator('.connect-panel').getByRole('textbox', { name: site + ' username' })).toBeVisible()
     await page.locator('.sidebar').getByRole('button', { name: site + ' · Connect account' }).click()
     await expect(page.getByRole('dialog').getByRole('radio', { name: site })).toHaveAttribute('aria-checked', 'true')
+    await page.getByRole('dialog').getByRole('button', { name: 'Connect account' }).click()
+    await expect(page.getByRole('dialog').getByRole('textbox', { name: site + ' username' })).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   }
 

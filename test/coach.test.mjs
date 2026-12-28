@@ -71,3 +71,14 @@ test('practice keeps due positions first and can isolate the chosen time control
   assert.deepEqual(prioritizePractice(drills, attempts, coach, null, now).map(item => item.id), ['c', 'a', 'b'])
   assert.deepEqual(prioritizePractice(drills, attempts, coach, 'blitz', now).map(item => item.id), ['c', 'b'])
 })
+
+test('Lichess ratings set the level where Chess.com has none, unless they are provisional', () => {
+  const lichess = { profile: { publicStats: { ratingsByMode: { chess_blitz: { current: 1900 }, chess_rapid: { current: 1500, provisional: true }, chess_correspondence: { current: 1700 } } } } }
+  const alone = buildCoachProfile({ lichess })
+  assert.equal(alone.ratings.blitz.rating, 1900)
+  assert.equal(alone.ratings.rapid.rating, null)
+  assert.equal(alone.ratings.daily.rating, 1700)
+  const both = buildCoachProfile({ lichess, account: { ratings: { blitz: 1600 } } })
+  assert.equal(both.ratings.blitz.rating, 1600)
+  assert.deepEqual(both.siteRatings.blitz, { chesscom: 1600, lichess: 1900 })
+})

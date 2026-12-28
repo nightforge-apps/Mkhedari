@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 import { RefreshCw, UserRound } from 'lucide-react'
-import { Avatar, sites } from './Account.jsx'
+import { Avatar } from './Account.jsx'
+import { gameSite } from './accounts.mjs'
 import { MixPanel } from './Home.jsx'
-import { Empty, PageTitle, Segmented, capitalize } from './Overview.jsx'
+import { Empty, PageTitle, Segmented, capitalize, siteOptions } from './Overview.jsx'
 import { puzzleRecord, puzzleTracks, trackPuzzleRecord } from './puzzle-data.mjs'
 import { endgames, trainingFocus } from './study-data.mjs'
 import { starterLessons } from './starter.mjs'
@@ -113,14 +114,14 @@ export function PlayerStats({ study, coach, drills, busy, lichessBusy, onConnect
   const [site, setSite] = useState(!username && lichess ? 'lichess' : 'chesscom')
   const onLichess = site === 'lichess'
   const puzzles = puzzleRecord(study.puzzles, coach.puzzleTargets.mix)
-  const imported = games.filter(game => game.timeClass !== 'sample')
-  const positions = drills.filter(drill => drill.game.timeClass !== 'sample')
+  const imported = games.filter(game => gameSite(game) === site)
+  const positions = drills.filter(drill => gameSite(drill.game) === site)
   const due = positions.filter(drill => (attempts[drill.id]?.dueAt || 0) <= Date.now()).length
   const focus = trainingFocus(positions)[0]
 
   return <>
     <PageTitle title={t('Stats')}>
-      <Segmented value={site} onChange={setSite} options={sites} label={t('Linked accounts')} />
+      <Segmented value={site} onChange={setSite} options={siteOptions} label={t('Linked accounts')} />
       {!onLichess && username && <button className="button secondary" type="button" disabled={busy} onClick={onSync}>
         {busy ? <span className="spinner" /> : <RefreshCw size={16} />}{t(busy ? 'Syncing…' : 'Sync Chess.com')}
       </button>}
@@ -135,14 +136,14 @@ export function PlayerStats({ study, coach, drills, busy, lichessBusy, onConnect
           empty={lichess.profile ? 'Lichess has no rated games for this profile yet.' : 'Sync Lichess to load your ratings.'} />
       </> : <Empty icon={UserRound} title={t('Connect your Lichess account')}
         text={t('Enter your username once to see your public profile, ratings, and results here.')}
-        action={t('Connect Lichess')} onAction={() => onManage('lichess')} />
+        action={t('Connect Lichess')} onAction={() => onConnect('lichess')} />
       : username ? <>
         <Profile site="Chess.com" username={username} account={account} onManage={() => onManage('chesscom')} />
         <GameRatings account={account} title="Chess.com game ratings"
           empty={account?.publicStats ? 'Chess.com has no rated games for this profile yet.' : 'Sync Chess.com to load your ratings.'} />
       </> : <Empty icon={UserRound} title={t('Connect your Chess.com account')}
         text={t('Enter your username once to see your public profile, ratings, and results here.')}
-        action={t('Connect Chess.com')} onAction={onConnect} />}
+        action={t('Connect Chess.com')} onAction={() => onConnect('chesscom')} />}
       <div className="stats-columns">
         {onLichess ? lichess && <LichessPuzzles stats={lichess.profile?.publicStats} /> : username && <ChessComPuzzles stats={account?.publicStats} />}
         <section className="panel section-panel">

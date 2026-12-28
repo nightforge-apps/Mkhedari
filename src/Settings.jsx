@@ -143,7 +143,7 @@ export function Settings({ settings, mode, onChange }) {
         <Row label="Allow hints"><Switch label="Allow hints" checked={training.hints} onChange={hints => set('training', { hints })} /></Row>
         <Row label="Analysis depth" hint={analysisHints[training.analysisDepth]}>
           <Segmented value={training.analysisDepth} onChange={analysisDepth => set('training', { analysisDepth })} label={t('Analysis depth')} options={options(analysisDepths)} /></Row>
-        <Row label="Your level" hint="Automatic follows your Chess.com rating.">
+        <Row label="Your level" hint="Automatic follows your Chess.com rating, or Lichess when Chess.com has none.">
           <Select label="Your level" value={training.level} options={levels} onChange={level => set('training', { level })} /></Row>
         <Row label="Main time control" hint="Automatic uses the time control you play most.">
           <Select label="Main time control" value={training.timeControl} options={timeControls} onChange={timeControl => set('training', { timeControl })} /></Row>
