@@ -38,8 +38,8 @@
   --square-last-light: #e9e6a1; --square-last-dark: #a9a35e;
   --square-label-light: #4a3a2a; --square-label-dark: #fff;
   --square-label-last-light: #244436; --square-label-last-dark: #172f27;
-  --square-selected: #eac27b; --square-outline: #543a20; --square-focus: #2f2350;
-  --square-drop: #ffffffb0; --square-dot: #2d27477a;
+  --square-selected: #eac27b; --square-outline: #543a20; --square-focus: #30270f;
+  --square-drop: #ffffffb0; --square-dot: #2b27207a;
   --check: #ff5a5a; --check-edge: #e5424299;
   --board-hint: #f2be3f; --board-mark: #f0a43a; --board-arrow: #7fb24f;
   --promotion-bg: #f3f2ef; --promotion-hover: #e2ded6; --promotion-control: #e8e6e1;
@@ -75,7 +75,7 @@
   --accent-text: oklch(0.42 var(--ac) var(--ah));
     --green: oklch(0.47 0.12 138); --warning: oklch(0.5 0.11 70); --error-text: oklch(0.45 0.14 15);
   --scrollbar: oklch(0.75 var(--c) var(--h));
-  --shadow: #2116311f; --deep-shadow: #24163844; --overlay: #0000004d;
+  --shadow: #2a24161f; --deep-shadow: #2a241644; --overlay: #0000004d;
   --class-on-color: #fff;
   --move-brilliant: #7139b0; --move-great: #2563a8; --move-best: #426822; --move-excellent: #466b26; --move-good: #35674c;
   --move-book: #715231; --move-forced: #516272; --move-inaccuracy: #785711; --move-mistake: #8b4612;
@@ -84,7 +84,7 @@
 /* Board themes also apply to any element with data-board-theme, so Settings can preview each one. */
 [data-board-theme] {
   --square-texture: none; --square-label-light: #4a3a2a; --square-label-dark: #fff;
-  --square-label-last-light: #244436; --square-label-last-dark: #172f27; --square-dot: #2d27477a;
+  --square-label-last-light: #244436; --square-label-last-dark: #172f27; --square-dot: #2b27207a;
 }
 [data-board-theme='lavender'] { --square-label-light: #403451; --square-light: #d9d3e8; --square-dark: #8179a4; --square-last-light: #abcfbf; --square-last-dark: #719e8f; --square-selected: #beb0e6; --square-outline: #493b71; }
 [data-board-theme='green'] { --square-light: #eeeed2; --square-dark: #769656; --square-last-light: #efec9e; --square-last-dark: #a4b659; --square-selected: #d7dd94; --square-outline: #3d552d; }

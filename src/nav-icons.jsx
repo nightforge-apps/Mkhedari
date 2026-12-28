@@ -1,16 +1,23 @@
 import React from 'react'
+import logo from '../branding/mkhedari-icon.svg?raw'
 
-// Two-tone sidebar icons: `a` is the accent, `b` the light detail (see .nav-icon in lumen.css).
+// The app logo, in the colours of the current theme (see .logo in lumen.css).
+export function Logo() {
+  return <span className="logo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: logo }} />
+}
+
+// Two-tone sidebar icons on a 24 px grid: `a` is the accent, `b` the light detail, `c` and `d` are lines (see .nav-icon in lumen.css).
+const pawn = 'M5 11.6a3.5 3.5 0 1 1 4 0h.5a.9.9 0 0 1 0 1.8h-.6c.1 1.9.7 3.3 1.9 4.5H3.2c1.2-1.2 1.8-2.6 1.9-4.5h-.6a.9.9 0 0 1 0-1.8zM3.5 18.9h7a1.2 1.2 0 0 1 0 2.4h-7a1.2 1.2 0 0 1 0-2.4z'
 const shapes = {
-  home: <><path className="a" d="M12 2.6 1.9 11.4a1 1 0 0 0 1.3 1.5L12 5.3l8.8 7.6a1 1 0 0 0 1.3-1.5z" /><path className="b" d="M4.8 13.6 12 7.4l7.2 6.2V20a1.4 1.4 0 0 1-1.4 1.4h-3.4v-5.6H9.6v5.6H6.2A1.4 1.4 0 0 1 4.8 20z" /></>,
-  games: <><rect className="a" x="3" y="3" width="18" height="18" rx="4" /><path className="c" d="M7 8h10M7 12h10M7 16h6" /></>,
-  practice: <><circle className="a" cx="12" cy="12" r="9.6" /><circle className="b" cx="12" cy="12" r="6.2" /><circle className="a" cx="12" cy="12" r="2.9" /></>,
-  puzzles: <path className="a" d="M9.2 5.2a2.7 2.7 0 1 1 5.2 0c-.1.5.2.9.7.9h3.3c.8 0 1.4.6 1.4 1.4v3.1c0 .5.4.8.9.7a2.7 2.7 0 1 1 0 5.2c-.5-.1-.9.2-.9.7v2.6c0 .8-.6 1.4-1.4 1.4h-3.5c-.5 0-.8-.4-.7-.9a2.4 2.4 0 1 0-4.7 0c.1.5-.2.9-.7.9H4.6c-.8 0-1.4-.6-1.4-1.4v-3.5c0-.5.4-.8.9-.7a2.4 2.4 0 1 0 0-4.7c-.5.1-.9-.2-.9-.7V7.5c0-.8.6-1.4 1.4-1.4h3.9c.5 0 .8-.4.7-.9z" />,
-  openings: <><path className="b" d="M11.2 6.4C9 4.6 6 4 2.9 4.1a1 1 0 0 0-1 1v12.3a1 1 0 0 0 1 1c3-.1 5.900.5 8.300 2.200z" /><path className="a" d="M12.800 6.400C15 4.600 18 4 21.100 4.100a1 1 0 0 1 1 1v12.300a1 1 0 0 1-1 1c-3-.1-5.900.5-8.300 2.200z" /></>,
-  endgames: <><path className="a" d="m2.400 7.200 4.900 3.500 3.900-6.200a1 1 0 0 1 1.700 0l3.900 6.200 4.900-3.500a.8.800 0 0 1 1.200.8l-1.900 9H3l-1.900-9a.8.800 0 0 1 1.300-.8z" /><rect className="b" x="3.300" y="18.300" width="17.400" height="2.900" rx="1.200" /></>,
-  stats: <><rect className="b" x="3" y="12" width="4.600" height="9" rx="1.300" /><rect className="a" x="9.700" y="3" width="4.600" height="18" rx="1.300" /><rect className="b" x="16.400" y="8" width="4.600" height="13" rx="1.300" /></>,
-  play: <><path className="b" d="M9 9.200a3.600 3.600 0 1 1 5.200 0h.9a1 1 0 0 1 0 2h-.7c.1 2.500.9 4.500 2.700 6.100H6.100c1.800-1.600 2.600-3.600 2.700-6.100h-.7a1 1 0 0 1 0-2z" /><rect className="a" x="4.300" y="18" width="14.600" height="3.400" rx="1.200" /></>,
-  analysis: <><path className="a" d="m15.300 17.300 2-2 4.300 4.300a1.400 1.400 0 0 1-2 2z" /><circle className="a" cx="10" cy="10" r="8.200" /><circle className="b" cx="10" cy="10" r="5.900" /><path className="d" d="M7.500 12.700v-2.400M10 12.700V7.200M12.500 12.700V9" /></>
+  home: <><path className="b" d="M5 12.2 12 6.4l7 5.8v7.3a1.8 1.8 0 0 1-1.8 1.8h-2.7v-4.6a1.2 1.2 0 0 0-1.2-1.2h-2.6a1.2 1.2 0 0 0-1.2 1.2v4.6H6.8A1.8 1.8 0 0 1 5 19.5z" /><path className="d" d="M3 10.8 12 3.5l9 7.3" /></>,
+  games: <><rect className="a" x="3.5" y="2.7" width="17" height="18.6" rx="3.6" /><path className="c" d="M7.7 8h8.6M7.7 12h8.6M7.7 16h4.8" /></>,
+  practice: <><circle className="a" cx="12" cy="12" r="9.5" /><circle className="b" cx="12" cy="12" r="6.2" /><circle className="a" cx="12" cy="12" r="3" /></>,
+  puzzles: <path className="a" d="M4.6 7h3.6a2.6 2.6 0 1 1 3.6 0h3.6A1.6 1.6 0 0 1 17 8.6v3.6a2.6 2.6 0 1 1 0 3.6v3.6a1.6 1.6 0 0 1-1.6 1.6h-3.6a2.6 2.6 0 1 0-3.6 0H4.6A1.6 1.6 0 0 1 3 19.4v-3.6a2.6 2.6 0 1 0 0-3.6V8.6A1.6 1.6 0 0 1 4.6 7z" />,
+  openings: <><path className="b" d="M11.3 6.3C9.2 4.8 6.5 4.1 3.5 4.1A1.3 1.3 0 0 0 2.2 5.4v11.9a1.3 1.3 0 0 0 1.3 1.3c3 0 5.7.6 7.8 2z" /><path className="a" d="M12.7 6.3c2.1-1.5 4.8-2.2 7.8-2.2a1.3 1.3 0 0 1 1.3 1.3v11.9a1.3 1.3 0 0 1-1.3 1.3c-3 0-5.7.6-7.8 2z" /></>,
+  endgames: <><path className="a" d="M3.3 9.1a.9.9 0 0 1 1.4-.8L8 10.7l3.2-4.9a1 1 0 0 1 1.6 0l3.2 4.9 3.3-2.4a.9.9 0 0 1 1.4.8l-1.2 7.6h-15z" /><circle className="b" cx="12" cy="3.7" r="1.5" /><circle className="b" cx="3.2" cy="6.4" r="1.4" /><circle className="b" cx="20.8" cy="6.4" r="1.4" /><rect className="b" x="4.3" y="18.2" width="15.4" height="3.1" rx="1.3" /></>,
+  stats: <><rect className="b" x="3" y="12.5" width="4.8" height="8.8" rx="1.5" /><rect className="a" x="9.6" y="2.7" width="4.8" height="18.6" rx="1.5" /><rect className="b" x="16.2" y="8" width="4.8" height="13.3" rx="1.5" /></>,
+  play: <><path className="b" d={pawn} transform="translate(-.4 -.9)" /><path className="a" d={pawn} transform="translate(10.4 -.9)" /></>,
+  analysis: <><path className="d handle" d="m16.6 16.6 4.1 4.1" /><circle className="a" cx="10.3" cy="10.3" r="8" /><circle className="b" cx="10.3" cy="10.3" r="5.6" /><path className="d trend" d="m7.4 11.9 2.1-2.5 1.7 1.5 2.2-2.9" /></>
 }
 
 export function NavIcon({ id }) {

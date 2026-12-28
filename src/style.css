@@ -24,7 +24,6 @@ h3 { margin: 0; font-family: var(--display); font-size: 1.05rem; font-weight: 60
 p { color: var(--muted); }
 .app-shell { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 .titlebar { -webkit-app-region: drag; user-select: none; flex: 0 0 auto; height: var(--titlebar-height, 38px); display: flex; align-items: center; gap: 12px; padding: 0 16px; padding-right: calc(100vw - env(titlebar-area-width, 100vw) + 16px); background: var(--chrome); border-bottom: 1px solid var(--border); font-size: .8rem; color: var(--muted); }
-.titlebar-icon { width: 16px; height: 16px; }
 .titlebar-title { color: var(--text); font-weight: 600; }
 .titlebar-section { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
 .titlebar-section::before { content: '—'; margin-right: 12px; color: var(--dim); }

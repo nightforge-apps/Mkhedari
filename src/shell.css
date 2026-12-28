@@ -12,7 +12,6 @@ html, body, .app-shell { background: var(--bg); }
 }
 .titlebar :is(button, input, label) { -webkit-app-region: no-drag; }
 .titlebar-brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: .92rem; white-space: nowrap; }
-.titlebar-icon { width: 20px; height: 20px; border-radius: 5px; }
 .title-search {
   display: flex; align-items: center; gap: 8px; height: calc(var(--titlebar-height, 38px) - 8px); min-height: 28px; padding: 0 8px 0 12px;
   border: 1px solid var(--border); border-radius: 9px; background: var(--chrome); color: var(--dim); cursor: text;
@@ -244,7 +243,7 @@ h1 { font-size: clamp(1.6rem, 2.2vw, 1.95rem); font-weight: 600; letter-spacing:
 }
 @media (max-width: 900px) {
   .titlebar { grid-template-columns: auto minmax(150px, 1fr) auto; }
-  .titlebar-brand span, .title-search kbd { display: none; }
+  .title-search kbd { display: none; }
   .home-hero { grid-template-columns: minmax(0, 1fr); }
   .home-hero .hero-board { display: none; }
 }

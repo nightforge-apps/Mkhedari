@@ -1,6 +1,6 @@
 {
   "name": "chess-study",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
@@ -48,7 +48,7 @@
       "src/game-report.mjs",
       "desktop/**",
       "data/**",
-      "build/icon.png",
+      "build/icon.{ico,png}",
       "package.json",
       "!node_modules/stockfish/bin/stockfish-19.{js,wasm}",
       "!node_modules/stockfish/bin/stockfish-19-single.{js,wasm}",
@@ -74,7 +74,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon.ico",
       "signExecutable": false
     },
     "nsis": {

@@ -9,7 +9,9 @@
   background: linear-gradient(90deg, var(--chrome) var(--side), var(--workspace) var(--side));
 }
 .titlebar-brand { gap: 10px; font-size: 1.28rem; font-weight: 700; letter-spacing: -.01em; }
-.titlebar-icon { width: 32px; height: 32px; border-radius: 9px; }
+.logo, .logo svg { display: block; width: 34px; height: 34px; flex: 0 0 auto; }
+.logo :is(.logo-tile, .logo-cut) { fill: var(--accent); }
+.logo-mark { fill: var(--accent-dark); }
 .title-search { background: var(--panel); border-color: var(--border); border-radius: 12px; }
 .layout, :root[data-sidebar='compact'] .layout { grid-template-columns: var(--side) minmax(0, 1fr); }
 .sidebar { border-inline-end: 0; padding: 10px 12px 14px; gap: 10px; }
@@ -22,8 +24,10 @@
 .nav-icon { flex: 0 0 auto; }
 .nav-icon .a { fill: var(--accent); }
 .nav-icon .b { fill: var(--text); }
-.nav-icon .c { stroke: var(--chrome); stroke-width: 2; stroke-linecap: round; fill: none; }
-.nav-icon .d { stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.nav-icon .c { stroke: var(--accent-dark); stroke-width: 1.9; stroke-linecap: round; fill: none; }
+.nav-icon .d { stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.nav-icon .handle { stroke-width: 3; }
+.nav-icon .trend { stroke-width: 1.7; }
 .account-card { margin: 0; min-height: 46px; border: 1px solid var(--border-strong); border-radius: 13px; background: transparent; padding: 6px 12px; }
 .content { padding: 20px 28px 40px; }
 
@@ -65,7 +69,7 @@ h1, :lang(ka) h1 { font-size: clamp(1.6rem, 2.2vw, 2rem); font-weight: 700; }
 .home-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .home-head h1 { overflow-wrap: anywhere; min-width: 0; }
 .streak-pill { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 42px; padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-hover); font-weight: 600; }
-.streak-pill svg { color: #f08a3c; }
+.streak-pill svg { color: var(--accent); }
 .latest-game { display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow: hidden; }
 .latest-copy { display: grid; align-content: center; justify-items: start; gap: 6px; padding: 26px 34px; min-width: 0; }
 .latest-copy h2, :lang(ka) .latest-copy h2 { font-size: clamp(1.55rem, 2.6vw, 2.2rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
@@ -118,7 +122,7 @@ h1, :lang(ka) h1 { font-size: clamp(1.6rem, 2.2vw, 2rem); font-weight: 700; }
 .game-opponent strong, .game-opponent > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .game-opponent small { color: var(--dim); }
 .game-format { white-space: nowrap; display: flex; align-items: center; gap: 8px; }
-.game-format svg { color: var(--green); }
+.game-format svg { color: var(--accent); }
 .game-played { color: var(--muted); white-space: nowrap; }
 .game-accuracy { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-weight: 600; }
 .game-accuracy .high { color: var(--green); }

@@ -5,7 +5,7 @@ import { orderedDrills, sample, schedule } from './study-data.mjs'
 import { Games, ImportDialog, versus } from './Overview.jsx'
 import { Home } from './Home.jsx'
 import { Review } from './Review.jsx'
-import { NavIcon } from './nav-icons.jsx'
+import { Logo, NavIcon } from './nav-icons.jsx'
 import { Practice, PracticeMenu, PracticeWaiting, Openings, Endgames } from './Study.jsx'
 import { AccountCard, AccountDialog } from './Account.jsx'
 import { PuzzleHome, PuzzleSession } from './Puzzles.jsx'
@@ -62,7 +62,7 @@ const languageCodes = { ka: 'ქარ', en: 'EN', ru: 'РУ' }
 function TitleBar({ menuOpen, toggleMenu, onPlay, onSettings, query, onQuery, searchRef, language, onLanguage, mode, onMode }) {
   const modeLabel = t(mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode')
   return <header className="titlebar">
-    <span className="titlebar-brand"><img className="titlebar-icon" src="./icon.png" alt="" />{t('Mkhedari')}</span>
+    <span className="titlebar-brand"><Logo />{t('Mkhedari')}</span>
     <button className="mobile-tool icon-button" aria-label={t('Main navigation')} aria-controls="navigation-panel" aria-expanded={menuOpen} onClick={toggleMenu}>{menuOpen ? <X /> : <Menu />}</button>
     <label className="title-search">
       <Search size={15} aria-hidden="true" />

@@ -151,9 +151,9 @@ function loadWindow() {
     x: state.x, y: state.y, width: state.width, height: state.height,
     minWidth: 375, minHeight: 640,
     title: 'Mkhedari',
-    icon: join(root, 'build/icon.png'),
+    icon: join(root, process.platform === 'win32' ? 'build/icon.ico' : 'build/icon.png'),
     show: false,
-    backgroundColor: supportsMica ? '#00000000' : '#0b0a0f',
+    backgroundColor: supportsMica ? '#00000000' : '#262521',
     backgroundMaterial: supportsMica ? 'mica' : undefined,
     titleBarStyle: 'hidden',
     titleBarOverlay: {

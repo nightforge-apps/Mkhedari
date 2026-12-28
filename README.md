@@ -23,7 +23,7 @@ Use **Import games** and enter your Chess.com username. Choose a game to analyze
 corepack pnpm dist
 ```
 
-The Windows downloads in `release/` are `Mkhedari-Setup-<version>.exe`, an installer that adds Start menu and desktop shortcuts and an uninstaller, and `Mkhedari-Portable-<version>.exe`, which runs without installing. The builds aren't code-signed, so Windows SmartScreen may warn the first time you run one. To regenerate the desktop and in-app icons after editing `branding/mkhedari-icon.png`, run `corepack pnpm icon`.
+The Windows downloads in `release/` are `Mkhedari-Setup-<version>.exe`, an installer that adds Start menu and desktop shortcuts and an uninstaller, and `Mkhedari-Portable-<version>.exe`, which runs without installing. The builds aren't code-signed, so Windows SmartScreen may warn the first time you run one. To regenerate the desktop and in-app icons after editing `branding/mkhedari-icon.svg` or `mkhedari-icon-small.svg` (16 to 24 px), run `corepack pnpm icon`.
 
 On Windows the app uses its own title bar, with game search, the language switch and a light/dark toggle next to the native minimize, maximize and close buttons. Import and analysis progress shows on the taskbar button. The window remembers its size and position, and opening the app a second time switches to the running window.
 
