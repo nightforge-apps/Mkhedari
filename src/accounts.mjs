@@ -1,7 +1,7 @@
 import { sample } from './study-data.mjs'
 import { readSettings } from './settings.mjs'
 import { readOnboarding } from './coach.mjs'
-import { migratePuzzleTracks } from './puzzle-data.mjs'
+import { migratePuzzleTracks, puzzleRecord } from './puzzle-data.mjs'
 
 export function restoreStudy(saved) {
   const initial = { username: '', games: [], reports: {}, attempts: {}, completed: {}, profiles: {} }
@@ -33,9 +33,30 @@ export function trackAccount(study, username, account) {
     games: [...(saved?.games || []), ...examples],
     reports: { ...saved?.reports, ...Object.fromEntries(exampleReports) },
     attempts: { ...saved?.attempts, ...Object.fromEntries(exampleAttempts) },
-    puzzles: migratePuzzleTracks(study.username ? saved?.puzzles : study.puzzles),
-    completed: (study.username ? saved?.completed : study.completed) || {},
+    // Progress made while no account was linked moves to the account you link next.
+    puzzles: migratePuzzleTracks(study.username ? saved?.puzzles : fuller(study.puzzles, saved?.puzzles)),
+    completed: study.username ? saved?.completed || {} : { ...saved?.completed, ...study.completed },
     coachProfile: saved?.coachProfile ?? null, onboarding: readOnboarding(study.username ? saved?.onboarding : study.onboarding)
+  }
+}
+
+const puzzleAttempts = puzzles => puzzles ? puzzleRecord(puzzles).attempts : -1
+const fuller = (first, second) => puzzleAttempts(second) > puzzleAttempts(first) ? second : first
+
+// Unlinking the current account deletes its games, reports and practice results. Puzzles and lessons are your own
+// training, so they stay. A previously tracked account is deleted with everything saved for it.
+export function removeAccount(study, username) {
+  if (study.username !== username) {
+    const profiles = { ...study.profiles }
+    delete profiles['@' + username]
+    return { ...study, profiles }
+  }
+  const examples = (map, test) => Object.fromEntries(Object.entries(map).filter(([id]) => test(id)))
+  return {
+    ...study, username: '', account: null, syncedAt: undefined,
+    games: study.games.filter(game => game.timeClass === 'sample'),
+    reports: examples(study.reports, id => id === sample.id),
+    attempts: examples(study.attempts, id => id.startsWith(sample.id + '#'))
   }
 }
 

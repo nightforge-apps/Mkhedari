@@ -13,20 +13,15 @@ const moveQuality = {
 }
 const historyKeys = { ArrowLeft: 'previous', ArrowRight: 'next', Home: 'first', End: 'last' }
 
-function LichessTracker({ account, save, open }) {
+function LichessTracker({ account, busy, onSync, open }) {
   const [name, setName] = useState(account?.name || '')
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function sync() {
-    setBusy(true)
     setError('')
-    try { save(await window.study.lichess(name.trim())) }
-    catch (failure) {
-      setError(failure.message.includes('404') ? 'Account not found.' : failure.message.includes('429') ? 'Try again in a few minutes.' : 'Could not refresh Lichess.')
-    } finally { setBusy(false) }
+    try { await onSync(name.trim()) } catch (failure) { setError(failure.message) }
   }
   useEffect(() => {
-    if (account && Date.now() - account.syncedAt > 3600000) void sync()
+    if (account && !busy && Date.now() - account.syncedAt > 3600000) void sync()
   }, [])
   return <section className="match-sheet analysis-tracker">
     <h2>Lichess{account && ' · ' + account.name}</h2>
@@ -45,7 +40,7 @@ function LichessTracker({ account, save, open }) {
   </section>
 }
 
-export function AnalysisBoard({ session, setSession, library, account, saveAccount, saveGame }) {
+export function AnalysisBoard({ session, setSession, library, account, lichessBusy, onSyncLichess, saveGame }) {
   const { moves, ply, title, original } = session
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -124,7 +119,7 @@ export function AnalysisBoard({ session, setSession, library, account, saveAccou
   const status = position.isCheckmate() ? 'Checkmate' : position.isDraw() ? 'Draw' : position.turn() === 'w' ? 'White to move' : 'Black to move'
   return <div className="match-page analysis-page">
     <PageTitle title={t('Analysis board')} />
-    <LichessTracker account={account} save={saveAccount} open={game => load(game.pgn)} />
+    <LichessTracker key={account?.name} account={account} busy={lichessBusy} onSync={onSyncLichess} open={game => load(game.pgn)} />
     <div className="study-grid match-layout">
       <div className="match-position" ref={positionPanel} tabIndex={-1} onPointerDown={event => {
         // Pointer play leaves the history shortcuts active. Tab into the grid to play by keyboard.

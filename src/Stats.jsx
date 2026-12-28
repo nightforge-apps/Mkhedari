@@ -1,8 +1,8 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { RefreshCw, UserRound } from 'lucide-react'
-import { Avatar } from './Account.jsx'
+import { Avatar, sites } from './Account.jsx'
 import { MixPanel } from './Home.jsx'
-import { Empty, PageTitle, capitalize } from './Overview.jsx'
+import { Empty, PageTitle, Segmented, capitalize } from './Overview.jsx'
 import { puzzleRecord, puzzleTracks, trackPuzzleRecord } from './puzzle-data.mjs'
 import { endgames, trainingFocus } from './study-data.mjs'
 import { starterLessons } from './starter.mjs'
@@ -10,7 +10,7 @@ import { openingCompletionCount } from './opening-courses.mjs'
 import { formatDate, formatNumber, locale, t } from './i18n.mjs'
 
 const countryName = code => new Intl.DisplayNames([locale()], { type: 'region' }).of(code)
-const standardModes = ['chess_rapid', 'chess_blitz', 'chess_bullet', 'chess_daily']
+const standardModes = ['chess_rapid', 'chess_blitz', 'chess_bullet', 'chess_classical', 'chess_daily', 'chess_correspondence']
 const variantNames = { chess960: 'Chess960', kingofthehill: 'King of the Hill', threecheck: 'Three-check', crazyhouse: 'Crazyhouse', bughouse: 'Bughouse' }
 const format = value => value == null ? '—' : formatNumber(value)
 const day = timestamp => timestamp ? formatDate(timestamp * 1000, { dateStyle: 'medium' }) : null
@@ -21,13 +21,14 @@ function MetricList({ items, className = '' }) {
   </div>)}</dl>
 }
 
-function Profile({ username, account, onManage }) {
+function Profile({ site, username, account, onManage }) {
   const country = account?.country
   const region = country && (/^[A-Z]{2}$/i.test(country) ? countryName(country.toUpperCase()) : country)
   const fields = [
     ['Location', [account?.location, region].filter(Boolean).join(', ')],
     ['Joined', day(account?.joined)], ['Last active', day(account?.lastOnline)],
     ['Followers', account?.followers == null ? null : format(account.followers)],
+    ['Games played', account?.games == null ? null : format(account.games)],
     ['League', account?.league], ['Account', account?.status?.split(':').map(part => t(capitalize(part))).join(' · ')],
     ['FIDE rating', account?.publicStats?.fide]
   ].filter(([, value]) => value != null && value !== '')
@@ -38,7 +39,7 @@ function Profile({ username, account, onManage }) {
       <div>
         <h2>{account?.title && <span className="title-badge">{account.title}</span>}{account?.username || username}</h2>
         {account?.name && <span>{account.name}</span>}
-        <small>Chess.com{account?.verified ? ' · ' + t('Verified') : ''}</small>
+        <small>{site}{account?.verified ? ' · ' + t('Verified') : ''}</small>
       </div>
       <button className="button secondary" type="button" onClick={onManage}>{t('Manage account')}</button>
     </div>
@@ -46,14 +47,14 @@ function Profile({ username, account, onManage }) {
   </section>
 }
 
-function GameRatings({ account }) {
+function GameRatings({ account, title, empty }) {
   const legacy = Object.fromEntries(Object.entries(account?.ratings || {}).map(([mode, current]) => ['chess_' + mode, { current }]))
   const ratings = account?.publicStats?.ratingsByMode ?? legacy
   const modes = [...standardModes, ...Object.keys(ratings).filter(mode => !standardModes.includes(mode))]
     .filter(mode => ratings[mode])
 
   return <section className="panel section-panel">
-    <div className="section-head"><h2>{t('Chess.com game ratings')}</h2>
+    <div className="section-head"><h2>{t(title)}</h2>
       {account?.publicStats && <small className="muted">{t('Synced {time}', { time: formatDate(account.publicStats.fetchedAt, { dateStyle: 'medium', timeStyle: 'short' }) })}</small>}
     </div>
     {modes.length ? <div className="stats-table-wrap" tabIndex={0} role="region" aria-label={t('Game ratings and results')}>
@@ -61,19 +62,19 @@ function GameRatings({ account }) {
         <thead><tr>{['Mode', 'Current', 'Best', 'Wins', 'Losses', 'Draws', 'Win rate'].map(label => <th key={label} scope="col">{t(label)}</th>)}</tr></thead>
         <tbody>{modes.map(mode => {
           const [rules, speed] = mode.split('_')
-          const { current, best, record, lastPlayed } = ratings[mode]
+          const { current, provisional, best, record, lastPlayed } = ratings[mode]
           const { win, loss, draw } = record || {}
           const total = win == null || loss == null || draw == null ? 0 : win + loss + draw
           return <tr key={mode}>
             <th scope="row">{rules === 'chess' ? t(capitalize(speed)) : `${t(variantNames[rules] || capitalize(rules))} ${t(capitalize(speed))}`}
               {lastPlayed && <small className="muted">{day(lastPlayed)}</small>}
             </th>
-            <td className="stats-current-rating">{format(current)}</td><td>{format(best)}</td>
+            <td className="stats-current-rating" title={provisional ? t('Provisional rating') : undefined}>{format(current)}{provisional && '?'}</td><td>{format(best)}</td>
             <td>{format(win)}</td><td>{format(loss)}</td><td>{format(draw)}</td><td>{total ? `${Math.round(win / total * 100)}%` : '—'}</td>
           </tr>
         })}</tbody>
       </table>
-    </div> : <p>{t(account?.publicStats ? 'Chess.com has no rated games for this profile yet.' : 'Sync Chess.com to load your ratings.')}</p>}
+    </div> : <p>{t(empty)}</p>}
   </section>
 }
 
@@ -96,8 +97,21 @@ function ChessComPuzzles({ stats }) {
   </section>
 }
 
-export function PlayerStats({ study, coach, drills, busy, onConnect, onSync, onManage }) {
-  const { username, account, games, reports, attempts, completed } = study
+function LichessPuzzles({ stats }) {
+  const puzzles = stats?.puzzles
+  return <section className="panel section-panel">
+    <div className="section-head"><h2>{t('Lichess puzzles')}</h2></div>
+    {puzzles ? <MetricList items={[
+      ['Current puzzle rating', format(puzzles.current)], ['Puzzles played', format(puzzles.solved)],
+      ['Best Puzzle Storm', format(puzzles.storm)], ['Best Puzzle Streak', format(puzzles.streak)], ['Best Puzzle Racer', format(puzzles.racer)]
+    ]} /> : <p>{t(stats ? 'No Lichess puzzles played yet.' : 'Sync Lichess to load your public puzzle stats.')}</p>}
+  </section>
+}
+
+export function PlayerStats({ study, coach, drills, busy, lichessBusy, onConnect, onSync, onSyncLichess, onManage }) {
+  const { username, account, games, reports, attempts, completed, lichess } = study
+  const [site, setSite] = useState(!username && lichess ? 'lichess' : 'chesscom')
+  const onLichess = site === 'lichess'
   const puzzles = puzzleRecord(study.puzzles, coach.puzzleTargets.mix)
   const imported = games.filter(game => game.timeClass !== 'sample')
   const positions = drills.filter(drill => drill.game.timeClass !== 'sample')
@@ -106,19 +120,31 @@ export function PlayerStats({ study, coach, drills, busy, onConnect, onSync, onM
 
   return <>
     <PageTitle title={t('Stats')}>
-      {username && <button className="button secondary" type="button" disabled={busy} onClick={onSync}>
+      <Segmented value={site} onChange={setSite} options={sites} label={t('Linked accounts')} />
+      {!onLichess && username && <button className="button secondary" type="button" disabled={busy} onClick={onSync}>
         {busy ? <span className="spinner" /> : <RefreshCw size={16} />}{t(busy ? 'Syncing…' : 'Sync Chess.com')}
+      </button>}
+      {onLichess && lichess && <button className="button secondary" type="button" disabled={lichessBusy} onClick={onSyncLichess}>
+        {lichessBusy ? <span className="spinner" /> : <RefreshCw size={16} />}{t(lichessBusy ? 'Syncing…' : 'Sync Lichess')}
       </button>}
     </PageTitle>
     <div className="player-stats">
-      {username ? <>
-        <Profile username={username} account={account} onManage={onManage} />
-        <GameRatings account={account} />
+      {onLichess ? lichess ? <>
+        <Profile site="Lichess" username={lichess.name} account={lichess.profile} onManage={() => onManage('lichess')} />
+        <GameRatings account={lichess.profile || lichess} title="Lichess game ratings"
+          empty={lichess.profile ? 'Lichess has no rated games for this profile yet.' : 'Sync Lichess to load your ratings.'} />
+      </> : <Empty icon={UserRound} title={t('Connect your Lichess account')}
+        text={t('Enter your username once to see your public profile, ratings, and results here.')}
+        action={t('Connect Lichess')} onAction={() => onManage('lichess')} />
+      : username ? <>
+        <Profile site="Chess.com" username={username} account={account} onManage={() => onManage('chesscom')} />
+        <GameRatings account={account} title="Chess.com game ratings"
+          empty={account?.publicStats ? 'Chess.com has no rated games for this profile yet.' : 'Sync Chess.com to load your ratings.'} />
       </> : <Empty icon={UserRound} title={t('Connect your Chess.com account')}
         text={t('Enter your username once to see your public profile, ratings, and results here.')}
         action={t('Connect Chess.com')} onAction={onConnect} />}
       <div className="stats-columns">
-        {username && <ChessComPuzzles stats={account?.publicStats} />}
+        {onLichess ? lichess && <LichessPuzzles stats={lichess.profile?.publicStats} /> : username && <ChessComPuzzles stats={account?.publicStats} />}
         <section className="panel section-panel">
           <div className="section-head"><h2>{t('Mkhedari puzzles')}</h2></div>
           <MetricList items={[

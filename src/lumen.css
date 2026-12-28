@@ -24,10 +24,23 @@
 .nav-icon .b { fill: var(--text); }
 .nav-icon .c { stroke: var(--chrome); stroke-width: 2; stroke-linecap: round; fill: none; }
 .nav-icon .d { stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; fill: none; }
-.account-card, .sidebar-donate { min-height: 46px; border: 1px solid var(--border-strong); border-radius: 13px; background: transparent; padding: 6px 12px; }
-.sidebar-donate { flex-basis: 46px; font-size: .95rem; font-weight: 600; gap: 12px; }
-.sidebar-donate svg { color: var(--accent); }
+.account-card { margin: 0; min-height: 46px; border: 1px solid var(--border-strong); border-radius: 13px; background: transparent; padding: 6px 12px; }
 .content { padding: 20px 28px 40px; }
+
+/* Linked accounts */
+.account-dialog > .segmented { display: flex; margin-bottom: 18px; }
+.account-dialog > .segmented button { flex: 1; }
+.account-dialog .actions { flex-wrap: wrap; }
+.button.remove-button { color: var(--error-text); }
+.button.danger { background: var(--danger); color: #fff; border-color: transparent; }
+.button.danger:hover:enabled { background: var(--danger-hover); }
+.remove-account h3 { font-size: 1.12rem; overflow-wrap: anywhere; }
+.other-account { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--border); }
+.other-account:last-child { border-bottom: 0; }
+.other-account strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root { --danger: #b3372e; --danger-hover: #c4443a; }
+
+:root[data-sidebar='compact'] .layout:not(.menu-open) .account-card { justify-content: center; width: 46px; padding: 5px; }
 
 /* Shared controls */
 .panel, .match-sheet, .match-result { border-radius: var(--radius); }
@@ -247,6 +260,7 @@ button.engine-line:hover { background: var(--surface-hover); }
 @media (max-width: 820px) {
   :root { --side: 72px; }
   .titlebar-brand { font-size: 0; }
+  .layout:not(.menu-open) .account-card { justify-content: center; width: 46px; padding: 5px; }
 }
 @media (max-width: 640px) {
   .titlebar { grid-template-columns: 44px minmax(0, 1fr) 44px 44px; column-gap: 4px; background: var(--chrome); padding-left: 8px; }

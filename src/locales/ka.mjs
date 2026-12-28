@@ -24,6 +24,33 @@ const dynamic = {
 }
 
 const strings = {
+  // Linked accounts
+  'Linked accounts': 'მიბმული ანგარიშები',
+  'Connect Lichess': 'Lichess-ის დაკავშირება',
+  'Connect your Lichess account': 'დააკავშირე Lichess-ის ანგარიში',
+  'Connect your Lichess username to see your ratings, results and recent games.': 'დააკავშირე Lichess-ის ანგარიში, რომ ნახო შენი რეიტინგები, შედეგები და ბოლო პარტიები.',
+  'Sync Lichess': 'Lichess-ის სინქრონიზაცია',
+  'Sync Lichess to load your ratings.': 'რეიტინგების სანახავად გააკეთე Lichess-ის სინქრონიზაცია.',
+  'Sync Lichess to load your public puzzle stats.': 'ამოცანების სტატისტიკისთვის გააკეთე Lichess-ის სინქრონიზაცია.',
+  'Lichess game ratings': 'Lichess-ის რეიტინგები',
+  'Lichess has no rated games for this profile yet.': 'Lichess-ზე ამ პროფილს ჯერ სარეიტინგო პარტიები არ აქვს.',
+  'Lichess puzzles': 'Lichess-ის ამოცანები',
+  'No Lichess puzzles played yet.': 'Lichess-ზე ამოცანები ჯერ არ გითამაშია.',
+  'Puzzles played': 'ნათამაშები ამოცანები',
+  'Best Puzzle Storm': 'საუკეთესო Puzzle Storm',
+  'Best Puzzle Streak': 'საუკეთესო Puzzle Streak',
+  'Best Puzzle Racer': 'საუკეთესო Puzzle Racer',
+  'Games played': 'ნათამაშები პარტიები',
+  'Correspondence': 'მიმოწერით',
+  'Provisional rating': 'წინასწარი რეიტინგი, ჯერ ცოტა პარტიაა ნათამაშები',
+  'Remove account': 'ანგარიშის წაშლა',
+  'Remove {name}': '{name}: წაშლა',
+  'Remove {name}?': 'წაიშალოს {name}?',
+  '{name} was removed.': 'ანგარიში წაიშალა: {name}.',
+  'Its imported games, reports and practice results will be deleted from this computer. Favorites, puzzles and lessons stay. The account on Chess.com is not affected.': 'ამ კომპიუტერიდან წაიშლება ამ ანგარიშის პარტიები, ანგარიშგებები და ვარჯიშის შედეგები. რჩეულები, ამოცანები და გაკვეთილები დარჩება. Chess.com-ზე ანგარიში არ შეიცვლება.',
+  'Its imported games, reports, puzzles and lessons will be deleted from this computer. Favorites stay. The account on Chess.com is not affected.': 'ამ კომპიუტერიდან წაიშლება ამ ანგარიშის პარტიები, ანგარიშგებები, ამოცანები და გაკვეთილები. რჩეულები დარჩება. Chess.com-ზე ანგარიში არ შეიცვლება.',
+  'Its ratings, stats and recent games will be deleted from this computer. The account on Lichess is not affected.': 'ამ კომპიუტერიდან წაიშლება ამ ანგარიშის რეიტინგები, სტატისტიკა და ბოლო პარტიები. Lichess-ზე ანგარიში არ შეიცვლება.',
+
   // Home and game report
   'A clean win without a serious slip.': 'სუფთა მოგება, სერიოზული შეცდომის გარეშე.',
   'A close game. Your opponent handled the key moments better.': 'თანაბარი ბრძოლა იყო. გადამწყვეტ მომენტებში მეტოქემ უკეთ ითამაშა.',
@@ -111,7 +138,6 @@ const strings = {
   'Best was {move}.': "საუკეთესო იყო {move}.",
   'No matching games. Change the filter or search again.': 'შესაბამისი პარტია ვერ მოიძებნა. შეცვალე ფილტრი ან სცადე სხვა საძიებო სიტყვა.',
   'Good move': 'კარგი სვლაა',
-  'Donate me': 'მხარდაჭერა',
   'Local game': 'პარტია ერთ დაფაზე',
   'Local chessboard': 'ორკაციანი პარტიის დაფა',
   'Two players on one board': 'ორი მოთამაშე ერთ დაფასთან',
@@ -150,8 +176,6 @@ const strings = {
   // App shell
   'Mkhedari': 'მხედარი',
   'Main navigation': 'მთავარი ნავიგაცია',
-  'Support Mkhedari ({site})': 'მხედარის მხარდაჭერა ({site})',
-  'Could not open the donation page.': 'შემოწირულობის გვერდი ვერ გაიხსნა.',
   'Your games': 'ჩემი პარტიები', 'Practice': 'ვარჯიში', 'Puzzles': 'ამოცანები',
   'Openings': 'დებიუტები', 'Endgames': 'ენდშპილები', 'Stats': 'სტატისტიკა', 'Settings': 'პარამეტრები',
   'Language': 'ენა', 'Import games': 'პარტიების იმპორტი', 'Dismiss message': 'შეტყობინების დახურვა', 'Close': 'დახურვა',
@@ -310,9 +334,8 @@ const strings = {
 
   // Account and updates
   'never': 'არასოდეს', 'just now': 'ახლახან', '{n} min ago': '{n} წთ-ის წინ', '{n} hours ago': '{n} სთ-ის წინ', '{n} days ago': '{n} დღის წინ',
-  'Tracked account: {name}': 'თვალყურს ადევნებ: {name}', 'Connect a Chess.com account': 'დააკავშირე Chess.com-ის ანგარიში',
-  'Tracking {n} games': '{n} პარტია', 'No account': 'ანგარიში არ არის', 'Connect Chess.com': 'Chess.com-ის დაკავშირება',
-  'Tracked account': 'მიბმული ანგარიში', 'joined {year}': 'წევრია {year} წლიდან', '{n} games tracked': '{n} პარტია',
+  'Connect Chess.com': 'Chess.com-ის დაკავშირება',
+  'joined {year}': 'წევრია {year} წლიდან', '{n} games tracked': '{n} პარტია',
   '{n} analyzed': 'გაანალიზებულია {n}', 'Last synced {time}': 'ბოლო სინქრონიზაცია: {time}', 'Sync new games': 'ახალი პარტიების სინქრონიზაცია',
   'Track another account': 'სხვა ანგარიშის მიბმა', 'Previously tracked': 'ადრე მიბმული', 'Switch': 'გადართვა', 'Fair play': 'სამართლიანი თამაში',
   'Mkhedari reads your public profile, stats, and finished games from Chess.com. Using engine help in a game you are playing breaks Chess.com’s Fair Play Policy.': 'მხედარი Chess.com-იდან კითხულობს შენს საჯარო პროფილს, სტატისტიკას და დასრულებულ პარტიებს. მიმდინარე პარტიაში ძრავის დახმარება Chess.com-ის სამართლიანი თამაშის წესების დარღვევაა.',

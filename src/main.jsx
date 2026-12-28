@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDownToLine, Heart, Menu, Moon, Search, Settings as Gear, Sun, Swords, X } from 'lucide-react'
+import { ArrowDownToLine, Menu, Moon, Search, Settings as Gear, Sun, Swords, X } from 'lucide-react'
 import { orderedDrills, sample, schedule } from './study-data.mjs'
 import { Games, ImportDialog, versus } from './Overview.jsx'
 import { Home } from './Home.jsx'
@@ -16,10 +16,9 @@ import { Preferences } from './preferences.jsx'
 import { accentColor, palettes, readSettings } from './settings.mjs'
 import { languages, setLanguage, t, tn, translateText } from './i18n.mjs'
 import { buildCoachProfile, prioritizePractice } from './coach.mjs'
-import { mergeGames, restoreStudy, trackAccount } from './accounts.mjs'
+import { mergeGames, removeAccount, restoreStudy, trackAccount } from './accounts.mjs'
 import { favoritesPgn, readFavorites, toggleFavorite, withReports, writeFavorites } from './favorites.mjs'
 import { recordTrackPuzzle, trackPuzzleRecord } from './puzzle-data.mjs'
-import { donationUrl } from '../desktop/donation.mjs'
 import { AnalysisBoard } from './AnalysisBoard.jsx'
 import { LocalPlay } from './LocalPlay.jsx'
 import { newMatch, updateMatch } from './local-match.mjs'
@@ -104,8 +103,10 @@ function App() {
   const [query, setQuery] = useState('')
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const searchRef = useRef(null)
-  const [showAccount, setShowAccount] = useState(false)
+  // The site shown in the accounts dialog, or null while it is closed.
+  const [accountSite, setAccountSite] = useState(null)
   const [syncing, setSyncing] = useState(false)
+  const [lichessBusy, setLichessBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [job, setJob] = useState(null)
   const [progress, setProgress] = useState(null)
@@ -116,6 +117,7 @@ function App() {
   const running = useRef(false)
   const syncInProgress = useRef(false)
   const startupSync = useRef(null)
+  const lichessSync = useRef(null)
 
   const latest = useRef(null)
   const workspace = useRef(null)
@@ -284,10 +286,42 @@ function App() {
     return () => clearTimeout(startupSync.current)
   }, [])
 
+  useEffect(() => {
+    const { lichess } = study
+    if (!lichess || (lichess.profile && Date.now() - lichess.syncedAt < 3 * 3600000)) return
+    const timer = setTimeout(() => { syncLichess(lichess.name).catch(() => {}) }, 1500)
+    return () => clearTimeout(timer)
+  }, [])
+
+  // One Lichess sync at a time; a second request waits for the running one.
+  function syncLichess(name) {
+    if (lichessSync.current) return lichessSync.current
+    setLichessBusy(true)
+    lichessSync.current = window.study.lichess(name).then(lichess => setStudy(previous => ({ ...previous, lichess })), error => {
+      throw new Error(error.message.includes('404') ? 'Account not found.' : error.message.includes('429') ? 'Try again in a few minutes.' : 'Could not refresh Lichess.')
+    }).finally(() => {
+      lichessSync.current = null
+      setLichessBusy(false)
+    })
+    return lichessSync.current
+  }
+
+  function removeChessCom(name) {
+    clearTimeout(startupSync.current)
+    if (name === study.username) navigate(tab)
+    setStudy(previous => removeAccount(previous, name))
+    setMessage(t('{name} was removed.', { name }))
+  }
+
+  function removeLichess() {
+    setMessage(t('{name} was removed.', { name: study.lichess.name }))
+    setStudy(previous => ({ ...previous, lichess: null }))
+  }
+
   async function syncAccount(name, fromAccountDialog = false) {
     try {
       await importByName(name)
-      if (fromAccountDialog) setShowAccount(false)
+      if (fromAccountDialog) setAccountSite(null)
     }
     catch (error) { setMessage(translateText(cleanError(error))) }
   }
@@ -417,13 +451,9 @@ function App() {
           </button>
         )}</nav>
       </div>
-      <AccountCard username={study.username} account={study.account} onOpen={() => setShowAccount(true)}
-        gameCount={study.games.filter(game => game.timeClass !== 'sample').length} />
-      <button type="button" className="sidebar-donate" aria-label={t('Donate me')}
-        title={t('Support Mkhedari ({site})', { site: donationUrl.slice('https://'.length) })}
-        onClick={() => window.study.donate().catch(() => setMessage(t('Could not open the donation page.')))}>
-        <Heart size={15} aria-hidden="true" /><span>{t('Donate me')}</span>
-      </button>
+      <AccountCard site="Chess.com" username={study.username} account={study.account} onOpen={() => setAccountSite('chesscom')}
+        detail={tn(study.games.filter(game => game.timeClass !== 'sample').length, '{n} game', '{n} games')} />
+      <AccountCard site="Lichess" username={study.lichess?.name} account={study.lichess?.profile} onOpen={() => setAccountSite('lichess')} />
       <div className="side-tools">
         <button className="side-tool" onClick={() => setShowImport(true)} disabled={!!job || syncing} title={t('Import games') + ' (Ctrl+I)'} aria-label={t('Import games')}><ArrowDownToLine size={18} /></button>
         <button className={'side-tool' + (tab === 'settings' ? ' active' : '')} onClick={() => navigate('settings')} title={t('Settings') + ' (Ctrl+,)'}
@@ -438,14 +468,13 @@ function App() {
           {!storageError && <button className="icon-button" aria-label={t('Dismiss message')} onClick={() => setMessage('')}><X size={16} /></button>}
         </div>}
         {tab === 'analysis' && <AnalysisBoard session={analysisSession} setSession={setAnalysisSession}
-          library={study.customGames || []} account={study.lichess}
-          saveAccount={lichess => setStudy(previous => ({ ...previous, lichess }))}
+          library={study.customGames || []} account={study.lichess} lichessBusy={lichessBusy} onSyncLichess={syncLichess}
           saveGame={game => setStudy(previous => ({ ...previous, customGames: [game, ...(previous.customGames || []).filter(item => item.pgn !== game.pgn)] }))} />}
         {tab === 'play' && <LocalPlay match={match} dispatch={dispatchMatch} flipped={boardFlipped} setFlipped={setBoardFlipped} />}
         {tab === 'home' && <Home games={activeGames} reports={study.reports} drills={drills} due={due} attempts={study.attempts} coach={coach}
           username={study.username} account={study.account} puzzles={study.puzzles} job={job} syncing={syncing}
           onImport={importByName} onAnalysis={() => navigate('analysis')} onSample={trySample} onGames={() => navigate('games')} onGame={openGame}
-          onAnalyze={game => { openGame(game); void runAnalysis([game]) }} onManage={() => setShowAccount(true)} onSync={() => syncAccount(study.username)}
+          onAnalyze={game => { openGame(game); void runAnalysis([game]) }} onManage={() => setAccountSite('chesscom')} onSync={() => syncAccount(study.username)}
           onPlay={minutes => { dispatchMatch({ type: 'new', minutes, now: Date.now() }); navigate('play') }}
           onPractice={() => navigate('practice')} onDrill={openDrill} onPuzzles={openPuzzles} />}
         {tab === 'games' && (currentGame
@@ -484,7 +513,8 @@ function App() {
         {tab === 'endgames' && <Endgames key={study.username + trainingRoute} coach={coach} initialLesson={trainingRoute} complete={study.completed} onComplete={completeLesson}
           onPuzzles={value => openPuzzles({ kind: value === 'endgame' ? 'phase' : 'theme', value })} />}
         {tab === 'stats' && <PlayerStats study={study} coach={coach} drills={allDrills} busy={syncing || !!job}
-          onConnect={() => setShowImport(true)} onSync={() => syncAccount(study.username)} onManage={() => setShowAccount(true)} />}
+          lichessBusy={lichessBusy} onConnect={() => setShowImport(true)} onSync={() => syncAccount(study.username)}
+          onSyncLichess={() => syncLichess(study.lichess.name).catch(error => setMessage(t(error.message)))} onManage={setAccountSite} />}
         {tab === 'settings' && <Settings settings={settings} mode={shownMode} onChange={(section, values) => setStudy(previous => ({
           ...previous, settings: readSettings({ ...previous.settings, [section]: values })
         }))} />}
@@ -495,12 +525,16 @@ function App() {
       </div>}
     </main>
     </div>
-    {showAccount && <AccountDialog username={study.username} account={study.account}
-      games={study.games.filter(game => game.timeClass !== 'sample').length}
-      analyzed={study.games.filter(game => game.timeClass !== 'sample' && study.reports[game.id]).length}
-      syncedAt={study.syncedAt} others={Object.keys(study.profiles).map(key => key.slice(1))} busy={syncing || !!job}
-      onSync={() => syncAccount(study.username, true)} onSwitch={name => syncAccount(name, true)}
-      onChange={() => { setShowAccount(false); setShowImport(true) }} onClose={() => setShowAccount(false)} />}
+    {accountSite && <AccountDialog site={accountSite} onSite={setAccountSite} onClose={() => setAccountSite(null)}
+      chessCom={{
+        username: study.username, account: study.account, syncedAt: study.syncedAt, busy: syncing || !!job,
+        games: study.games.filter(game => game.timeClass !== 'sample').length,
+        analyzed: study.games.filter(game => game.timeClass !== 'sample' && study.reports[game.id]).length,
+        others: Object.keys(study.profiles).map(key => key.slice(1)),
+        onSync: () => syncAccount(study.username, true), onSwitch: name => syncAccount(name, true),
+        onChange: () => { setAccountSite(null); setShowImport(true) }, onRemove: removeChessCom
+      }}
+      lichess={{ lichess: study.lichess, busy: lichessBusy, onSync: syncLichess, onRemove: removeLichess }} />}
     {showImport && <ImportDialog username={study.username} onImport={importByName} onAnalysis={() => { setShowImport(false); navigate('analysis') }} onClose={() => setShowImport(false)} />}
   </div></Preferences.Provider>
 }

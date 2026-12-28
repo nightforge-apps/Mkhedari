@@ -8,7 +8,7 @@ import { fetchProfile, importGames } from './import.mjs'
 import { analyzeGame, analyzePosition, closePracticeEngine, engineLines, evaluateMove } from './analyze.mjs'
 import { FairPlay } from './fairplay.mjs'
 import { createUpdates } from './updates.mjs'
-import { donationUrl } from './donation.mjs'
+import { fetchLichess } from './lichess.mjs'
 import { sample } from '../src/study-data.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -235,12 +235,6 @@ app.whenReady().then(() => {
       return handler()
     })
   }
-  ipcMain.handle('study:donate', event => {
-    if (event.sender !== window?.webContents || event.senderFrame !== event.sender.mainFrame) {
-      throw new Error('Unexpected sender.')
-    }
-    return shell.openExternal(donationUrl)
-  })
   ipcMain.handle('study:import', async (event, username) => {
     if (event.sender !== window?.webContents) throw new Error('Unexpected sender.')
     if (importing) throw new Error('An import is in progress.')
@@ -324,21 +318,14 @@ app.whenReady().then(() => {
     return fetchProfile(username, fetchChessJson, fetchAvatar)
   })
   ipcMain.handle('study:lichess', async (event, name) => {
-    if (event.sender !== window?.webContents || typeof name !== 'string' || !/^[a-z0-9_-]{2,30}$/i.test(name)) throw new Error('Invalid username.')
-    const get = async (path, accept) => {
+    if (event.sender !== window?.webContents) throw new Error('Unexpected sender.')
+    return fetchLichess(name, async (path, accept) => {
       const response = await net.fetch('https://lichess.org/api/' + path, {
         headers: { Accept: accept }, redirect: 'error', signal: AbortSignal.timeout(20000)
       })
       if (!response.ok) throw new Error('Lichess HTTP ' + response.status)
-      return response
-    }
-    const profile = await (await get('user/' + name, 'application/json')).json()
-    const response = await get('games/user/' + name + '?max=12&ongoing=false&perfType=bullet,blitz,rapid,classical,correspondence&pgnInJson=true&clocks=false&evals=false', 'application/x-ndjson')
-    const games = (await response.text()).split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line))
-      .filter(game => game.variant === 'standard' && game.pgn && game.moves && !['started','created','aborted'].includes(game.status))
-      .map(game => ({ id: game.id, pgn: game.pgn, title: [game.players.white, game.players.black].map(player => player.user?.name || '?').join(' – ') }))
-    return { name: profile.username, ratings: Object.fromEntries(['bullet','blitz','rapid','classical']
-      .filter(mode => profile.perfs?.[mode]?.games).map(mode => [mode, profile.perfs[mode].rating])), games, syncedAt: Date.now() }
+      return response.text()
+    })
   })
   ipcMain.handle('study:local-position', (event, fen, uci) => {
     if (event.sender !== window?.webContents || typeof fen !== 'string' || !fenPattern.test(fen)

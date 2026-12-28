@@ -17,19 +17,14 @@ try {
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
   await expect(page.locator('.play-card img').first()).toHaveJSProperty('complete', true)
   assert.ok(await page.locator('.play-card img').first().evaluate(image => image.naturalWidth > 0))
-  await app.evaluate(({ shell }) => {
-    const openExternal = shell.openExternal
-    shell.openExternal = async url => {
-      globalThis.donationOpened = url
-      shell.openExternal = openExternal
-    }
-  })
-  const donate = page.locator('.sidebar').getByRole('button', { name: 'Donate me', exact: true })
-  await expect(donate).toBeVisible()
-  await donate.click()
-  await expect.poll(() => app.evaluate(() => globalThis.donationOpened)).toBe('https://www.kisa.ge/donate/zhg15pbjbz')
   await mkdir('test-results', { recursive: true })
   await page.screenshot({ path: 'test-results/overview.png' })
+
+  for (const site of ['Chess.com', 'Lichess']) {
+    await page.locator('.sidebar').getByRole('button', { name: site + ' · Connect account' }).click()
+    await expect(page.getByRole('dialog').getByRole('radio', { name: site })).toHaveAttribute('aria-checked', 'true')
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  }
 
   await page.getByRole('button', { name: 'Your games' }).click()
   await page.getByRole('button', { name: 'Try a sample' }).click()
