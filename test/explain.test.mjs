@@ -56,13 +56,12 @@ test('review sections add the engine view', () => {
   assert.equal(evaluation({ type: 'cp', value: -450 }).text, 'Black is winning ({score}).')
 })
 
-test('declines piece names in Georgian and Russian', () => {
+test('declines piece names in Georgian', () => {
   const [point] = explainMove('4k3/8/8/2p5/8/1N6/8/4K3 w - - 0 1', 'Nd4')
   setLanguage('ka')
   assert.match(t(point.text, point.vars), /მხედარი/)
-  setLanguage('ru')
   const fork = explainMove('2r1k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'Nd6+').find(item => item.text.startsWith('Fork'))
-  assert.match(t(fork.text, fork.vars), /атакует короля на e8 и ладью на c8/)
+  assert.match(t(fork.text, fork.vars), /e8-ზე მდგომ მეფეს და c8-ზე მდგომ ეტლს/)
   setLanguage('en')
   assert.match(t(fork.text, fork.vars), /knight attacks the king on e8 and the rook on c8/)
 })

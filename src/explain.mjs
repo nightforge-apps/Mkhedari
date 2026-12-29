@@ -298,7 +298,23 @@ export function evaluation(score) {
   return point(text, { score: (cp >= 0 ? '+' : '−') + pawns })
 }
 
-function playUci(fen, uci) {
+// Points call the side that didn't move "the opponent". When that side is the reader, these sentences say "you" instead.
+const toReader = {
+  'Stalemate: the opponent has no legal move and is not in check, so the game is a draw.': 'Stalemate: you have no legal move and are not in check, so the game is a draw.',
+  'Takes the {captured} on {square}. The {piece} can be taken back, but that would cost the opponent more.': 'Takes the {captured} on {square}. You can take the {piece} back, but that would cost you more.',
+  'Takes the {captured} on {square}. After the recapture you still come out ahead.': 'Takes the {captured} on {square}, and comes out ahead even after you recapture.',
+  'Gives check, and the opponent has only one legal reply.': 'Gives check, and you have only one legal reply.',
+  'Gives check, and the opponent has only two legal replies.': 'Gives check, and you have only two legal replies.',
+  'Gives check, so the opponent must answer it first.': 'Gives check, so you must answer it first.',
+  'The queen comes out early. The opponent can gain time by developing pieces that attack it.': 'The queen comes out early. You can gain time by developing pieces that attack it.',
+  'Puts the rook on the half-open {file}-file, pressing against the opponent’s pawn.': 'Puts the rook on the half-open {file}-file, pressing against your pawn.',
+  'The opponent will have doubled pawns if they recapture with a pawn.': 'You will have doubled pawns if you recapture with a pawn.',
+  'Takes the {squares} square away from the opponent’s pieces.': 'Takes the {squares} square away from your pieces.',
+  'Takes the squares {squares} away from the opponent’s pieces.': 'Takes the squares {squares} away from your pieces.'
+}
+export const fromOtherSide = points => points.map(item => toReader[item.text] ? { ...item, text: toReader[item.text] } : item)
+
+export function playUci(fen, uci) {
   try { return toMove(new Chess(fen), uci) } catch { return null }
 }
 
@@ -309,11 +325,14 @@ export function headline(fen, move, limit = 2) {
   return points.sort((a, b) => order[a.tone] - order[b.tone]).slice(0, limit)
 }
 
-// Sections for one move in a reviewed game. `info` is the report entry; `scores` are before/after (White’s view).
-export function reviewSections(fen, move, info, scores = {}) {
+// Sections for one move in a reviewed game. `info` is the report entry; `scores` are before/after (White’s view);
+// `mine` tells whether the reader or their opponent made the move.
+export function reviewSections(fen, move, info, scores = {}, mine = true) {
+  const own = points => mine ? points : fromOtherSide(points)
+  const answer = points => mine ? fromOtherSide(points) : points
   const sections = []
   const sound = info && ['brilliant', 'best', 'excellent', 'great'].includes(info.cls)
-  const what = explainMove(fen, move, { sound })
+  const what = own(explainMove(fen, move, { sound }))
   if (what.length) sections.push({ title: 'What the move does', points: what })
   const engine = []
   const evaluationAfter = evaluation(scores.after)
@@ -323,7 +342,7 @@ export function reviewSections(fen, move, info, scores = {}) {
     const bestMove = playUci(fen, info.best.uci)
     if (bestMove) {
       engine.push(point('Stockfish preferred {move}.', { move: bestMove.san }, 'info'))
-      for (const item of headline(fen, info.best.uci)) engine.push({ ...item, sub: true })
+      for (const item of own(headline(fen, info.best.uci))) engine.push({ ...item, sub: true })
       const line = sanLine(fen, info.bestPv || [], 5)
       if (line.length > 1) engine.push(point('Best line: {line}', { line: line.join(' ') }, 'info'))
     }
@@ -331,8 +350,8 @@ export function reviewSections(fen, move, info, scores = {}) {
   if (played && info?.replyPv?.length > 1) {
     const reply = playUci(played.after, info.replyPv[1])
     if (reply) {
-      engine.push(point('The opponent’s best answer is {move}.', { move: reply.san }, 'info'))
-      for (const item of headline(played.after, info.replyPv[1])) engine.push({ ...item, sub: true })
+      engine.push(point(mine ? 'The opponent’s best answer is {move}.' : 'Your best answer is {move}.', { move: reply.san }, 'info'))
+      for (const item of answer(headline(played.after, info.replyPv[1]))) engine.push({ ...item, sub: true })
     }
   }
   if (engine.length) sections.push({ title: 'How Stockfish sees it', points: engine })

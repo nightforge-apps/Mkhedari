@@ -47,7 +47,7 @@ export function openingFamilies(lines) {
 
 const normal = text => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '')
 
-// Search by name, ECO code or moves ("e4 c5 Nf3"). `translate` lets a Georgian or Russian family name match too.
+// Search by name, ECO code or moves ("e4 c5 Nf3"). `translate` lets a Georgian family name match too.
 export function searchOpenings(lines, query, translate = name => name) {
   const words = normal(query.replace(/\d+\.+/g, ' ')).split(/\s+/).filter(Boolean)
   if (!words.length) return lines

@@ -56,7 +56,7 @@ document.documentElement.classList.add('platform-' + platform)
 if (shell.get('mica') === '1') document.documentElement.classList.add('mica')
 document.documentElement.style.setProperty('--titlebar-height', (Number(shell.get('titlebar')) || 60) + 'px')
 
-const languageCodes = { ka: 'ქარ', en: 'EN', ru: 'РУ' }
+const languageCodes = { ka: 'ქარ', en: 'EN' }
 
 // Logo, game search, language and light/dark switch. The window buttons are drawn over its right edge.
 function TitleBar({ menuOpen, toggleMenu, onPlay, onSettings, query, onQuery, searchRef, language, onLanguage, mode, onMode }) {

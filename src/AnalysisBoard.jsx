@@ -1,17 +1,15 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
 import { ChevronLeft, ChevronRight, RefreshCw, Undo2 } from 'lucide-react'
 import { Board } from './Board.jsx'
-import { ClassIcon } from './classes.jsx'
+import { CoachCard } from './Coach.jsx'
 import { EnginePanel, useEngineLines, useMoveFeedback } from './EnginePanel.jsx'
-import { EvalBar } from './EvalBar.jsx'
+import { EvalBar, scoreLabel } from './EvalBar.jsx'
 import { gameSite } from './accounts.mjs'
 import { gameMode, outcomeName, PageTitle, siteOptions, versus } from './Overview.jsx'
 import { t } from './i18n.mjs'
+import { coachMove } from './move-coach.mjs'
 
-const moveQuality = {
-  best: 'Best', good: 'Good move', inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder'
-}
 const historyKeys = { ArrowLeft: 'previous', ArrowRight: 'next', Home: 'first', End: 'last' }
 
 // Opens one of the imported games on the free analysis board.
@@ -43,6 +41,9 @@ export function AnalysisBoard({ session, setSession, library, games, names, sync
   const fen = last?.after || moves[0]?.before || DEFAULT_POSITION
   const evaluation = useMoveFeedback(fen, last)
   const engine = useEngineLines(fen)
+  // Both sides are the reader's here, so the coach always speaks to whoever moved.
+  const advice = useMemo(() => last && evaluation?.cls && engine ? coachMove({ fen: last.before, move: last.lan, cls: evaluation.cls, after: evaluation.score,
+    best: { uci: evaluation.bestUci, san: evaluation.best }, replyPv: [last.lan, ...(engine.lines?.[0]?.moves || [])] }) : null, [last, evaluation, engine])
   const position = new Chess(fen)
   const orientation = flipped ? 'b' : 'w'
   const go = index => setSession(previous => ({ ...previous, ply: index }))
@@ -138,9 +139,8 @@ export function AnalysisBoard({ session, setSession, library, games, names, sync
         </div>
       </div>
       <div className="match-details">
+        {last && evaluation?.cls && <CoachCard san={last.san} cls={evaluation.cls} advice={advice} score={scoreLabel(evaluation.score, 'w')} />}
         <section className="match-sheet" aria-live="polite">
-          {last && evaluation?.cls && <p className="analysis-grade"><ClassIcon cls={evaluation.cls} size={22} /><strong>{last.san} · {t(moveQuality[evaluation.cls])}</strong>
-            {evaluation.best !== last.san && <span>{t('Best was {move}.', { move: evaluation.best })}</span>}</p>}
           <EnginePanel fen={fen} engine={engine} onPlay={([uci]) => play(new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }))} />
         </section>
         <section className="match-sheet"><div className="section-head"><h2>{title || t('Moves')}</h2>

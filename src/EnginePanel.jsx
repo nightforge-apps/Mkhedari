@@ -38,7 +38,7 @@ export const useEngineLines = (fen, enabled = true) => useCached(lineCache, enab
 export function useMoveFeedback(fen, last, enabled = true) {
   return useCached(gradeCache, !enabled ? null : last ? last.before + ':' + last.lan : fen, async () => {
     const { score, grade } = await window.study.localPosition(last?.before || fen, last?.lan)
-    return { score, best: grade ? new Chess(last.before).move(grade.best).san : null,
+    return { score, best: grade ? new Chess(last.before).move(grade.best).san : null, bestUci: grade?.best,
       cls: !grade ? null : grade.best === last.lan ? 'best' : grade.good ? 'good' : grade.quality.toLowerCase() }
   })
 }

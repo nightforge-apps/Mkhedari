@@ -1,13 +1,12 @@
 import ka from './locales/ka.mjs'
-import ru from './locales/ru.mjs'
 
 // Every string is keyed by its English text, so a missing translation falls back to English.
-export const languages = { ka: 'ქართული', en: 'English', ru: 'Русский' }
+export const languages = { ka: 'ქართული', en: 'English' }
 export const defaultLanguage = 'ka'
-const dictionaries = { ka: ka.strings, ru: ru.strings }
-const dynamic = { ka: ka.dynamic, ru: ru.dynamic }
-const pieceNames = { en: { nom: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } }, ka: ka.pieces, ru: ru.pieces }
-const locales = { ka: 'ka-GE', en: 'en-US', ru: 'ru-RU' }
+const dictionaries = { ka: ka.strings }
+const dynamic = { ka: ka.dynamic }
+const pieceNames = { en: { nom: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } }, ka: ka.pieces }
+const locales = { ka: 'ka-GE', en: 'en-US' }
 let current = defaultLanguage
 
 export function setLanguage(language) {
@@ -29,23 +28,15 @@ const fill = (text, vars) => vars ? text.replace(/\{(\w+)(?:\|(\w+))?\}/g, (matc
   return value ?? match
 }) : text
 
-const pluralForm = (entry, count) => entry[new Intl.PluralRules(locales[current]).select(count)] ?? entry.many ?? entry.other
-
 export function t(text, vars) {
   if (typeof text !== 'string') return text
-  const entry = dictionaries[current]?.[text]
-  if (entry && typeof entry === 'object') return fill(pluralForm(entry, Number(vars?.n) || 0), vars)
-  return fill(typeof entry === 'string' ? entry : text, vars)
+  return fill(dictionaries[current]?.[text] ?? text, vars)
 }
 
 // Counted phrases: `tn(3, '{n} game', '{n} games')`. Translations are keyed by the plural
-// English form and may be a single string (Georgian) or { one, few, many } (Russian).
+// English form; Georgian keeps the noun singular after a number, so one string is enough.
 export function tn(count, one, other, vars) {
-  const entry = dictionaries[current]?.[other]
-  let text = count === 1 ? one : other
-  if (typeof entry === 'string') text = entry
-  else if (entry) text = pluralForm(entry, count)
-  return fill(text, { n: count, ...vars })
+  return fill(dictionaries[current]?.[other] ?? (count === 1 ? one : other), { n: count, ...vars })
 }
 
 export const formatNumber = value => new Intl.NumberFormat(locale()).format(value)

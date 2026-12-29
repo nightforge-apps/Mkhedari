@@ -44,11 +44,11 @@ const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1)
 const lessonText = lesson => [lesson.name, lesson.description, lesson.summary, lesson.category,
   ...Object.values(lesson.notes || {}), ...(lesson.exercises || []).map(step => step.note)]
 
-// Move explanations are built from templates outside t() calls: every sentence in explain.mjs and game-report.mjs, and
+// Move explanations are built from templates outside t() calls: every sentence in explain.mjs, move-coach.mjs and game-report.mjs, and
 // section titles and points written as `title: '…'`, `text: '…'` or moveSection(…, '…') in the screens.
 function explanationKeys() {
   const keys = new Set()
-  const explain = ['explain.mjs', 'game-report.mjs'].map(file => readFileSync(new URL(file, source), 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '')
+  const explain = ['explain.mjs', 'move-coach.mjs', 'game-report.mjs'].map(file => readFileSync(new URL(file, source), 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '')
   for (const [, literal] of explain.matchAll(/'((?:[^'\\]|\\.)*)'/g)) {
     if (/^[A-Z{]/.test(literal) && / /.test(literal) && /[a-z]/.test(literal.replace(/\{[^}]*\}/g, ''))) keys.add(literal)
   }
@@ -101,6 +101,7 @@ export const externalKeys = [
   'Brilliant', 'Great', 'Best', 'Excellent', 'Good', 'Book', 'Forced', 'Inaccuracy', 'Mistake', 'Miss', 'Blunder',
   '{move} is brilliant', '{move} is a great move', '{move} is best', '{move} is excellent', '{move} is good', '{move} is a book move', '{move} is forced',
   '{move} is an inaccuracy', '{move} is a mistake', '{move} is a missed chance', '{move} is a blunder',
+  'Winning', 'Better', 'Equal', 'Worse', 'Losing',
   'Best line', 'Sync Lichess to load your ratings.',
   'Lichess game ratings',
   'Lichess has no rated games for this profile yet.',
@@ -149,9 +150,8 @@ export const allKeys = () => [...new Set([...translationKeys(), ...externalKeys]
 
 if (import.meta.url === `file:///${process.argv[1].replaceAll('\\', '/')}`.replace('file:////', 'file:///')) {
   const { default: ka } = await import('../src/locales/ka.mjs')
-  const { default: ru } = await import('../src/locales/ru.mjs')
   const keys = allKeys()
-  const missing = Object.fromEntries([['ka', ka], ['ru', ru]].map(([id, locale]) => [id, keys.filter(key => !locale.strings[key])]))
-  const unused = Object.fromEntries([['ka', ka], ['ru', ru]].map(([id, locale]) => [id, Object.keys(locale.strings).filter(key => !keys.includes(key))]))
+  const missing = keys.filter(key => !ka.strings[key])
+  const unused = Object.keys(ka.strings).filter(key => !keys.includes(key))
   console.log(JSON.stringify(process.argv.includes('--all') ? keys : { missing, unused }, null, 1))
 }

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
-import { ArrowLeft, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crosshair, Download, FlipVertical2, Lightbulb, Play, ShieldCheck, Star, Target, Undo2 } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crosshair, Download, FlipVertical2, ListTree, Play, ShieldCheck, Star, Target, Undo2 } from 'lucide-react'
 import { Avatar } from './Account.jsx'
 import { Board, pieceImage } from './Board.jsx'
 import { ClassIcon, moveClasses } from './classes.jsx'
+import { CoachCard } from './Coach.jsx'
 import { EnginePanel, useEngineLines, useMoveFeedback } from './EnginePanel.jsx'
 import { EvalBar, scoreLabel } from './EvalBar.jsx'
 import { EvalGraph } from './EvalGraph.jsx'
@@ -11,6 +12,7 @@ import { reviewSections } from './explain.mjs'
 import { Explanation, moveSection } from './Explanation.jsx'
 import { countClasses, gameInfo, gameSummary, phaseAccuracy, replayGame } from './game-report.mjs'
 import { t, translateText } from './i18n.mjs'
+import { coachMove } from './move-coach.mjs'
 import { gameMode, outcomeName, Segmented, siteName, versus } from './Overview.jsx'
 import { usePreferences } from './preferences.jsx'
 
@@ -111,9 +113,18 @@ export function Review({ game, report, account, progress, busy, favorite, onBack
   const current = detailed && cursor > 0 && !variation ? report.moves[cursor - 1] : null
   const moment = current && [...report.moments, ...(report.drills || [])].find(item => item.ply === current.ply)
   const feedback = useMoveFeedback(fen, last, !!variation)
-  const engine = useEngineLines(fen, view === 'engine')
+  const engine = useEngineLines(fen, view === 'engine' || !!variation?.own)
   const orientation = flipped ? other(game.color) : game.color
   const score = variation ? feedback?.score : report?.scores?.[cursor]
+  // What the coach says about the shown move. In your own line it waits for Stockfish's grade and reply.
+  const advice = useMemo(() => {
+    if (current) return coachMove({ ...current, fen: moves[cursor - 1].before, move: current.lan, mine: current.color === game.color,
+      before: report.scores[cursor - 1], after: report.scores[cursor] })
+    if (!last || !variation || (variation.own && (!feedback?.cls || !engine))) return null
+    return coachMove({ fen: last.before, move: last.lan, mine: last.color === game.color, after: feedback?.score,
+      cls: variation.own ? feedback.cls : null, best: variation.own ? { uci: feedback.bestUci, san: feedback.best } : null,
+      replyPv: variation.own ? [last.lan, ...(engine.lines?.[0]?.moves || [])] : line.slice(variation.cursor - 1).map(move => move.lan) })
+  }, [current, last, variation, feedback, engine, report, game.color])
   const grade = variation ? (variation.own ? feedback?.cls : null) : current?.cls
   const gameOver = useMemo(() => new Chess(fen).isGameOver(), [fen])
   const hint = view === 'engine' ? engine?.lines?.[0]?.moves[0] : current?.best?.uci
@@ -234,28 +245,24 @@ export function Review({ game, report, account, progress, busy, favorite, onBack
         {view === 'summary' && detailed && <Summary game={game} info={info} report={report} moves={moves} names={names} busy={busy} progress={progress}
           onJump={jumpTo} onMoment={ply => openMove(ply + 1)} onAnalyze={onAnalyze} />}
         {view !== 'summary' && !detailed && !variation && view !== 'engine' && <AnalyzeCard outdated={!!report} busy={busy} progress={progress} onAnalyze={onAnalyze} />}
-        {view !== 'summary' && variation && <div className="move-card">
-          <div className="move-card-head">{variation.own && feedback?.cls && <ClassIcon cls={feedback.cls} size={26} />}
-            <strong>{last.san}</strong><span>{feedback?.score ? scoreLabel(feedback.score, 'w') : '…'}</span><small>{t(variation.title)}</small></div>
-          {variation.own && feedback?.best && feedback.cls !== 'best' && <p>{t('Best was {move}.', { move: feedback.best })}</p>}
+        {view !== 'summary' && variation && <CoachCard san={last.san} cls={variation.own ? feedback?.cls : null} note={variation.title} advice={advice}
+          score={feedback?.score ? scoreLabel(feedback.score, 'w') : '…'}>
           {explain && <Explanation sections={[moveSection(last.before, last.lan, '{move}', { san: last.san })]} />}
           <div className="move-card-actions"><button type="button" onClick={() => setVariation(null)}><Undo2 size={15} /> {t('Return to game')}</button>
-            <button type="button" aria-expanded={explain} onClick={() => setExplain(!explain)}><Lightbulb size={15} /> {t('Explain')}</button></div>
-        </div>}
-        {view === 'moves' && current && <div className="move-card">
-          <div className="move-card-head"><ClassIcon cls={current.cls} size={26} /><strong>{t('{move} ' + moveClasses[current.cls].headline, { move: current.san })}</strong>
-            <span>{scoreLabel(report.scores[cursor], 'w')}</span></div>
-          <p>{translateText(current.text)}</p>
+            <button type="button" aria-expanded={explain} onClick={() => setExplain(!explain)}><ListTree size={15} /> {t('More details')}</button></div>
+        </CoachCard>}
+        {view === 'moves' && current && <CoachCard san={current.san} cls={current.cls} advice={advice} score={scoreLabel(report.scores[cursor], 'w')}
+          position={{ before: report.scores[cursor - 1], after: report.scores[cursor], color: game.color }}>
           {explain && <>
-            <Explanation sections={reviewSections(moves[cursor - 1].before, moves[cursor - 1].lan, current, { after: report.scores[cursor] })} />
+            <Explanation sections={reviewSections(moves[cursor - 1].before, moves[cursor - 1].lan, current, { after: report.scores[cursor] }, current.color === game.color)} />
             {canPractice && <p>{translateText(moment.explanation)} {t(moment.takeaway)}</p>}</>}
           <div className="move-card-actions">
-            <button type="button" aria-expanded={explain} onClick={() => setExplain(!explain)}><Lightbulb size={15} /> {t('Explain')}</button>
+            <button type="button" aria-expanded={explain} onClick={() => setExplain(!explain)}><ListTree size={15} /> {t('More details')}</button>
             {current.best && <button type="button" onClick={() => showLine('Best line', moves[cursor - 1].before, current.bestPv)}><Play size={15} /> {t('Best line')}</button>}
             {!current.best && current.replyPv?.length > 1 && <button type="button" onClick={() => showLine('What happens next', moves[cursor - 1].before, current.replyPv, 2)}><Play size={15} /> {t('What happens next')}</button>}
             {canPractice && <button type="button" onClick={() => onPractice(current.ply)}><Target size={15} /> {t('Practice this')}</button>}
           </div>
-        </div>}
+        </CoachCard>}
         {view === 'moves' && detailed && !cursor && !variation && <p className="report-verdict">{t('Step through the game with ← and →, click any move, or play your own move on the board.')}</p>}
         {view === 'engine' && <EnginePanel fen={fen} engine={engine} onPlay={ucis => showLine('Engine line', fen, ucis)} />}
         {view !== 'summary' && <div className="report-moves" ref={moveList}>{rows.map((row, index) => <div key={index}><span>{row.number}.</span>{moveButton(row.w)}{moveButton(row.b)}</div>)}</div>}

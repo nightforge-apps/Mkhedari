@@ -293,9 +293,8 @@ dialog form > .button { margin-top: 16px; }
 :lang(ka) .hero h2 { line-height: 1.25; font-size: clamp(1.55rem, 2.6vw, 2.25rem); }
 :lang(ka) :is(.section-title, .coach-who) { text-transform: none; letter-spacing: .01em; font-size: .86rem; }
 :lang(ka) .button { font-weight: 600; }
-:lang(ru) .hero h2 { letter-spacing: -.035em; }
 
-/* Longer Georgian and Russian labels: let text wrap instead of overflowing fixed widths. */
+/* Longer Georgian labels: let text wrap instead of overflowing fixed widths. */
 .nav > span:not(.nav-count) { min-width: 0; line-height: 1.25; }
 .page-title > div { min-width: 0; }
 .page-title h1 { overflow-wrap: anywhere; }

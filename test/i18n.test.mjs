@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { allKeys } from '../scripts/i18n-keys.mjs'
 import ka from '../src/locales/ka.mjs'
-import ru from '../src/locales/ru.mjs'
-import { defaultLanguage, setLanguage, t, tn, translateText } from '../src/i18n.mjs'
+import { defaultLanguage, languages, setLanguage, t, tn, translateText } from '../src/i18n.mjs'
 import { defaults, readSettings } from '../src/settings.mjs'
 
 const placeholders = text => [...new Set([...text.matchAll(/\{(\w+)(?:\|\w+)?\}/g)].map(match => match[1]))].sort()
@@ -11,29 +10,22 @@ const placeholders = text => [...new Set([...text.matchAll(/\{(\w+)(?:\|\w+)?\}/
 test('Georgian is the default language and unknown languages fall back to it', () => {
   assert.equal(defaultLanguage, 'ka')
   assert.equal(defaults.interface.language, 'ka')
-  assert.equal(readSettings({ interface: { language: 'ru' } }).interface.language, 'ru')
+  assert.deepEqual(Object.keys(languages), ['ka', 'en'])
+  // Russian was removed; a profile that used it moves to Georgian.
+  assert.equal(readSettings({ interface: { language: 'ru' } }).interface.language, 'ka')
   assert.equal(readSettings({ interface: { language: 'de' } }).interface.language, 'ka')
   assert.equal(readSettings({ interface: { theme: 'light' } }).interface.language, 'ka')
 })
 
-test('Georgian and Russian translate every interface string with the same placeholders', () => {
-  for (const [name, locale] of [['ka', ka], ['ru', ru]]) {
-    for (const key of allKeys()) {
-      const entry = locale.strings[key]
-      assert.ok(entry, `${name} is missing "${key}"`)
-      for (const form of typeof entry === 'string' ? [entry] : Object.values(entry)) {
-        assert.deepEqual(placeholders(form), placeholders(key), `${name}: "${key}" → "${form}"`)
-      }
-    }
+test('Georgian translates every interface string with the same placeholders', () => {
+  for (const key of allKeys()) {
+    const entry = ka.strings[key]
+    assert.ok(entry, `Georgian is missing "${key}"`)
+    assert.deepEqual(placeholders(entry), placeholders(key), `"${key}" → "${entry}"`)
   }
 })
 
-test('counted phrases pick the right Russian plural form', () => {
-  setLanguage('ru')
-  assert.equal(tn(1, '{n} game', '{n} games'), '1 партия')
-  assert.equal(tn(3, '{n} game', '{n} games'), '3 партии')
-  assert.equal(tn(11, '{n} game', '{n} games'), '11 партий')
-  assert.equal(t('{n} puzzles', { n: 22 }), '22 задачи')
+test('counted phrases follow each language', () => {
   setLanguage('ka')
   assert.equal(tn(5, '{n} game', '{n} games'), '5 პარტია')
   setLanguage('en')
@@ -42,11 +34,6 @@ test('counted phrases pick the right Russian plural form', () => {
 })
 
 test('rebuilds engine explanations sentence by sentence', () => {
-  setLanguage('ru')
-  assert.equal(translateText('It wins the knight with check. Stockfish slightly preferred Nf3.'),
-    'Выигрывает коня с шахом. Stockfish немного предпочитал Nf3.')
-  assert.equal(translateText('It allows mate in 2, starting with Qh5+. Best was Ke2.'),
-    'Допускает мат в 2 хода, начиная с Qh5+. Лучше было Ke2.')
   setLanguage('ka')
   assert.equal(translateText('After Nxe5, you lose the queen. Best was d4.'), 'Nxe5-ის შემდეგ კარგავ ლაზიერს. საუკეთესო იყო d4.')
   assert.equal(translateText('This lets the advantage slip. Best was e4.'), 'ასე უპირატესობა ხელიდან გასხლტა. საუკეთესო იყო e4.')

@@ -38,7 +38,7 @@ try {
   await page.screenshot({ path: 'test-results/report.png' })
   await page.locator('.moment-row').first().click()
   await expect(page.locator('.move-card')).toContainText('Nf6 is a blunder')
-  await page.getByRole('button', { name: 'Explain', exact: true }).click()
+  await page.getByRole('button', { name: 'More details', exact: true }).click()
   await expect(page.getByText('After Nf6, Stockfish replies Qxf7#.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Best line', exact: true }).click()
   await page.getByRole('button', { name: 'Next move' }).click()
@@ -56,6 +56,8 @@ try {
   await page.getByRole('button', { name: 'Return to game' }).click()
   await page.locator('.report-moves .move', { hasText: 'f6' }).last().click()
   await page.screenshot({ path: 'test-results/review.png' })
+  await expect(page.locator('.coach-why')).toContainText('checkmate on the very next move: Qxf7#')
+  await expect(page.locator('.coach-line.better')).toContainText('Better was')
 
   const report = await page.evaluate(() => JSON.parse(localStorage.getItem('chess-study-v1')).reports['sample-scholar'])
   const correct = report.moments[0].accepted[0]
