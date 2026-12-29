@@ -39,11 +39,12 @@ function trackPieces(previous, chess) {
     const match = candidates.sort((a, b) => distance(a.square, piece.square) - distance(b.square, piece.square))[0]
     if (match) {
       pool.splice(pool.indexOf(match), 1)
-      result.push({ ...piece, id: match.id })
+      result.push({ ...piece, id: match.id, moved: true })
     } else result.push({ ...piece, id: nextPieceId++, fresh: previous.length > 0 })
   }
-  for (const old of pool) result.push({ ...old, gone: true })
-  return result
+  for (const old of pool) result.push({ ...old, gone: true, moved: false, fresh: false })
+  // A stable order keeps React from re-inserting a moved piece's element, which would cancel its slide.
+  return result.sort((a, b) => a.id - b.id)
 }
 
 function arrowShape(from, to, orientation) {
@@ -252,7 +253,7 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
             ? { transform: 'translate(' + (drag.x - drag.size / 2) + 'px, ' + (drag.y - drag.size / 2) + 'px) scale(1.04)', transition: 'none' }
             : { transform: 'translate(' + x * 100 + '%, ' + y * 100 + '%)' }
           if (!dragging && dropped.current?.id === piece.id && dropped.current.fen !== fen) style.transition = 'none'
-          const className = 'piece' + (piece.gone ? ' gone' : '') + (piece.fresh ? ' fresh' : '') + (dragging ? ' lifted' : '')
+          const className = 'piece' + (piece.gone ? ' gone' : '') + (piece.fresh ? ' fresh' : '') + (piece.moved ? ' moved' : '') + (dragging ? ' lifted' : '')
           return <img key={piece.id} className={className} style={style} src={pieceImage(piece, set)} alt="" draggable="false" />
         })}
       </div>
@@ -269,7 +270,7 @@ export function Board({ fen, orientation = 'w', last = [], onMove, label = 'Ches
         </svg>}
       {badge && (() => {
         const { x, y } = squareXY(badge.square, orientation)
-        return <div className="square-badge" style={{ left: 'calc(' + (x + 1) * 12.5 + '% - 15px)', top: 'calc(' + y * 12.5 + '% - 9px)' }}>
+        return <div key={fen} className="square-badge" style={{ left: 'calc(' + (x + 1) * 12.5 + '% - 15px)', top: 'calc(' + y * 12.5 + '% - 9px)' }}>
           <ClassIcon cls={badge.cls} size={26} />
         </div>
       })()}

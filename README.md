@@ -82,6 +82,7 @@ Puzzle placement starts near the applicable game rating plus 250 points, bounded
 corepack pnpm test
 corepack pnpm build
 corepack pnpm exec node scripts/smoke.mjs
+corepack pnpm exec node scripts/motion-smoke.mjs
 ```
 
 The desktop smoke test uses a temporary profile. Add `--live` to verify import against Chess.com’s public archive.

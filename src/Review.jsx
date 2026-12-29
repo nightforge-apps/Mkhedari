@@ -222,7 +222,7 @@ export function Review({ game, report, account, progress, busy, favorite, onBack
       }}>
         {strip(other(orientation))}
         <div className="board-with-eval">
-          {(report || variation) && <EvalBar score={score} orientation={orientation} />}
+          {(report || variation) && <EvalBar score={score} pending={!!variation && !feedback} orientation={orientation} />}
           <Board fen={fen} last={last ? [last.from, last.to] : []} orientation={orientation} label="Game position" arrows={arrows}
             badge={grade && last ? { square: last.to, cls: grade } : null} tint={grade} onMove={gameOver ? undefined : play} />
         </div>

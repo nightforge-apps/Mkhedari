@@ -43,7 +43,9 @@
   --check: #ff5a5a; --check-edge: #e5424299;
   --board-hint: #f2be3f; --board-mark: #f0a43a; --board-arrow: #7fb24f;
   --promotion-bg: #f3f2ef; --promotion-hover: #e2ded6; --promotion-control: #e8e6e1;
-  --piece-ms: 175ms;
+  --piece-ms: 240ms;
+  --eval-ms: 450ms;
+  --glide: cubic-bezier(.3, .1, .2, 1);
   --class-on-color: #130e17;
   --move-brilliant: #b18af0; --move-great: #6fa8ec; --move-best: #81b64c; --move-excellent: #7fb24f; --move-good: #77a58b;
   --move-book: #cfa95c; --move-forced: #a3adb8; --move-inaccuracy: #f2be3f; --move-mistake: #e7892e;
@@ -206,8 +208,8 @@
 [data-board-theme='glacier'] .square:nth-child(4n + 4):not(.check) { background-position: 100% 100%; }
 [data-board-theme='glacier'] .square:nth-child(7n):not(.check) { background-position: 12% 92%; }
 :root[data-piece-animation='off'] { --piece-ms: 0ms; }
-:root[data-piece-animation='fast'] { --piece-ms: 100ms; }
-:root[data-piece-animation='slow'] { --piece-ms: 380ms; }
+:root[data-piece-animation='fast'] { --piece-ms: 130ms; }
+:root[data-piece-animation='slow'] { --piece-ms: 420ms; }
 
 :root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after {
   animation-duration: 0ms !important;

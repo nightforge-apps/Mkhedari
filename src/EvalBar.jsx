@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { whiteShare } from './game-report.mjs'
 import { t } from './i18n.mjs'
 
@@ -10,7 +10,11 @@ export function scoreLabel(score, color) {
   return (value > 0 ? '+' : '−') + (Math.abs(value) / 100).toFixed(2)
 }
 
-export function EvalBar({ score, orientation }) {
+// While `pending`, the bar rests at the last score, so it glides straight to the next one.
+export function EvalBar({ score: latest, orientation, pending = false }) {
+  const shown = useRef(null)
+  if (!pending) shown.current = latest
+  const score = shown.current
   const share = whiteShare(score)
   const white = orientation === 'w'
   const label = !score ? '' : score.type === 'mate' ? 'M' + Math.abs(score.value) : (Math.abs(score.value) / 100).toFixed(1)

@@ -122,7 +122,7 @@ export function AnalysisBoard({ session, setSession, library, games, names, sync
       }}>
         <div className="table-status"><span className={'side-stone ' + position.turn()} /><strong>{t(status)}</strong></div>
         <div className="board-with-eval">
-          <EvalBar score={evaluation?.score} orientation={orientation} />
+          <EvalBar score={evaluation?.score} pending={!evaluation} orientation={orientation} />
           <Board fen={fen} orientation={orientation} last={last ? [last.from, last.to] : []}
             badge={last && evaluation?.cls ? { square: last.to, cls: evaluation.cls } : null} tint={last && evaluation?.cls}
             arrows={engine?.lines?.length ? [{ from: engine.lines[0].moves[0].slice(0, 2), to: engine.lines[0].moves[0].slice(2, 4) }] : []}
