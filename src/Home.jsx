@@ -8,6 +8,7 @@ import { MiniBoard } from './Board.jsx'
 import { formatName, GameTable } from './GameTable.jsx'
 import { formatDate, formatNumber, t, tn } from './i18n.mjs'
 import { initialFen } from './local-match.mjs'
+import { PlanCard } from './Improve.jsx'
 import { NavIcon } from './nav-icons.jsx'
 import { cleanError, outcomeName, Segmented, siteName, siteOptions, versus } from './Overview.jsx'
 import { usePreferences } from './preferences.jsx'
@@ -135,7 +136,7 @@ function PlayCard({ onPlay }) {
 }
 
 export function Home({ games, reports, drills, due, attempts, name, linked, puzzles, coach, job, syncing, onImport, onAnalysis, onSample, onGames, onGame, onAnalyze,
-  onManage, onSync, onPlay, onPractice, onDrill, onPuzzles }) {
+  onManage, onSync, onPlay, onPractice, onDrill, onPuzzles, level, completed, improve, onPlan }) {
   const settings = usePreferences()
   const imported = games.filter(game => game.timeClass !== 'sample')
   const featured = imported.find(game => !reports[game.id]) || imported[0]
@@ -150,6 +151,7 @@ export function Home({ games, reports, drills, due, attempts, name, linked, puzz
       <span className="streak-pill" title={t('Days in a row with at least one puzzle')}><Flame size={19} fill="currentColor" aria-hidden="true" /> {tn(streak, '{n} day streak', '{n} day streak')}</span></header>
     {featured ? <LatestGame game={featured} report={reports[featured.id]} busy={busy} onOpen={() => onGame(featured)} onAnalyze={() => onAnalyze(featured)} />
       : <ConnectPanel busy={busy} onImport={onImport} onAnalysis={onAnalysis} onSample={onSample} />}
+    <PlanCard level={level} completed={completed} improve={improve} onOpen={onPlan} onBrowse={() => onPlan()} />
     <div className="home-main">
       <section className="recent-games">
         <div className="recent-head"><h2><NavIcon id="games" /> {t('My recent games')}</h2>

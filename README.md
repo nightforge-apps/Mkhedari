@@ -4,6 +4,8 @@
 
 Mkhedari is a local desktop app for improving at chess through finished games. It imports your public Chess.com archive by username, scans the games with Stockfish, and makes practice positions from decisions that changed the evaluation.
 
+**Improve** has seven training bundles, from 100–400 up to 1900–2200. Each one combines puzzles, openings, middlegames and endgames, and ends with a test of ten puzzles. The main page recommends the bundle for your level, worked out from your Chess.com and Lichess ratings. Lichess ratings are converted to the Chess.com scale first, using the [ChessGoals comparison](https://chessgoals.com/rating-comparison/).
+
 ## Run from source
 
 Install Node.js 24 or newer and pnpm, then run the following from this folder.
@@ -27,7 +29,7 @@ The Windows downloads in `release/` are `Mkhedari-Setup-<version>.exe`, an insta
 
 On Windows the app uses its own title bar, with game search, the language switch and a light/dark toggle next to the native minimize, maximize and close buttons. Import and analysis progress shows on the taskbar button. The window remembers its size and position, and opening the app a second time switches to the running window.
 
-Keyboard shortcuts: **Ctrl+1** to **Ctrl+7** switch sections, **Ctrl+K** searches your games, **Ctrl+,** opens Settings, and **Ctrl+I** opens Import games.
+Keyboard shortcuts: **Ctrl+1** to **Ctrl+9** switch sections, **Ctrl+0** opens Improve, **Ctrl+K** searches your games, **Ctrl+,** opens Settings, and **Ctrl+I** opens Import games.
 
 ## Update the Windows app
 

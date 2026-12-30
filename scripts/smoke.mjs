@@ -30,6 +30,22 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   }
 
+  // Without a rating the main page offers every bundle; the first one starts with the pieces.
+  await page.locator('.plan-card').getByRole('button', { name: 'Choose a bundle' }).click()
+  await expect(page.locator('.bundle-row')).toHaveCount(7)
+  await page.getByRole('button', { name: /^100–400/ }).click()
+  await page.getByRole('button', { name: /^How the pieces move/ }).click()
+  const learnBoard = page.locator('.board[aria-label="Learn chess board"]')
+  for (const [from, to] of [['e2', 'e4'], ['e4', 'e5'], ['e4', 'd5']]) {
+    await expect(learnBoard.locator('[data-square="' + to + '"]')).toHaveAccessibleName(/target/)
+    for (const square of [from, to]) await learnBoard.locator('[data-square="' + square + '"]').click()
+  }
+  await page.getByRole('button', { name: 'Start three puzzles' }).click()
+  await expect(page.locator('.board[aria-label="Puzzle chessboard"]')).toBeVisible()
+  await page.getByRole('button', { name: '100–400 · First steps' }).click()
+  await expect(page.locator('.bundle-section')).toHaveCount(7)
+  await page.screenshot({ path: 'test-results/bundle.png' })
+
   await page.getByRole('button', { name: 'Your games' }).click()
   await page.getByRole('button', { name: 'Try a sample' }).click()
   await expect(page.getByRole('heading', { name: 'Study example' })).toBeVisible()

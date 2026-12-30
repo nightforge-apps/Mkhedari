@@ -10,6 +10,7 @@ export function Logo() {
 const pawn = 'M5 11.6a3.5 3.5 0 1 1 4 0h.5a.9.9 0 0 1 0 1.8h-.6c.1 1.9.7 3.3 1.9 4.5H3.2c1.2-1.2 1.8-2.6 1.9-4.5h-.6a.9.9 0 0 1 0-1.8zM3.5 18.9h7a1.2 1.2 0 0 1 0 2.4h-7a1.2 1.2 0 0 1 0-2.4z'
 const shapes = {
   home: <><path className="b" d="M5 12.2 12 6.4l7 5.8v7.3a1.8 1.8 0 0 1-1.8 1.8h-2.7v-4.6a1.2 1.2 0 0 0-1.2-1.2h-2.6a1.2 1.2 0 0 0-1.2 1.2v4.6H6.8A1.8 1.8 0 0 1 5 19.5z" /><path className="d" d="M3 10.8 12 3.5l9 7.3" /></>,
+  improve: <><path className="a" d="M3 19.7v-3a1.6 1.6 0 0 1 1.6-1.6h3.2v-3a1.6 1.6 0 0 1 1.6-1.6h3.2v-3a1.6 1.6 0 0 1 1.6-1.6h5.2A1.6 1.6 0 0 1 21 7.5v12.2a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 19.7z" /><circle className="b" cx="5.6" cy="10.6" r="1.9" /><circle className="b" cx="10.9" cy="5.8" r="1.9" /><circle className="b" cx="17.2" cy="2.9" r="1.9" /></>,
   games: <><rect className="a" x="3.5" y="2.7" width="17" height="18.6" rx="3.6" /><path className="c" d="M7.7 8h8.6M7.7 12h8.6M7.7 16h4.8" /></>,
   practice: <><circle className="a" cx="12" cy="12" r="9.5" /><circle className="b" cx="12" cy="12" r="6.2" /><circle className="a" cx="12" cy="12" r="3" /></>,
   puzzles: <path className="a" d="M4.6 7h3.6a2.6 2.6 0 1 1 3.6 0h3.6A1.6 1.6 0 0 1 17 8.6v3.6a2.6 2.6 0 1 1 0 3.6v3.6a1.6 1.6 0 0 1-1.6 1.6h-3.6a2.6 2.6 0 1 0-3.6 0H4.6A1.6 1.6 0 0 1 3 19.4v-3.6a2.6 2.6 0 1 0 0-3.6V8.6A1.6 1.6 0 0 1 4.6 7z" />,

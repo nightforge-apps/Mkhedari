@@ -19,7 +19,7 @@ const recentSeconds = 90 * 86400
 const lowClock = { bullet: 5, blitz: 20 }
 const lessonRanges = { italian: ['C50', 'C59'], 'queens-gambit': ['D30', 'D69'], caro: ['B10', 'B19'], sicilian: ['B20', 'B99'],
   french: ['C00', 'C19'], 'ruy-lopez': ['C60', 'C99'], scotch: ['C44', 'C45'], english: ['A10', 'A39'], slav: ['D10', 'D19'],
-  'kings-indian': ['E60', 'E99'] }
+  'kings-indian': ['E60', 'E99'], catalan: ['E01', 'E09'], 'nimzo-indian': ['E20', 'E59'], grunfeld: ['D70', 'D99'] }
 export const reviewThemes = {
   'Material loss': ['hangingPiece', 'fork', 'trappedPiece', 'pin'],
   'Missed mate': ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate'], 'Mate threats': ['defensiveMove', 'backRankMate'],

@@ -106,6 +106,33 @@ export const lessons = [
     notes: { 1: 'Claim the center.', 3: 'Support d5 without blocking your bishop.', 5: 'Develop with pressure on e4.',
       7: 'Take the c4 pawn. White must spend time to win it back.', 9: 'Develop the bishop outside the pawn chain first.',
       11: 'Now close the chain and open the other bishop.', 13: 'Pin the knight and fight for e4.', 15: 'Castle into safety.' }
+  },
+  {
+    id: 'catalan', name: 'Catalan Opening', eco: 'E05', white: true, accent: 'lavender',
+    description: 'Combine the Queen’s Gambit with a bishop on g2 and press on the long diagonal.',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'g3', 'd5', 'Bg2', 'Be7', 'Nf3', 'O-O', 'O-O', 'dxc4', 'Qc2', 'a6', 'Qxc4', 'b5', 'Qc2', 'Bb7', 'Bd2'],
+    notes: { 0: 'Claim the center with the d-pawn.', 2: 'Gain more space in the center.', 4: 'Prepare to put the bishop on g2.',
+      6: 'The bishop puts pressure on d5 and looks toward b7.', 8: 'Develop the knight and control e5.', 10: 'Castle. You can win the c4 pawn back later.',
+      12: 'Attack the pawn on c4 and keep control of e4.', 14: 'Take the pawn back.', 16: 'Retreat to c2 and keep an eye on c7.',
+      18: 'Prepare Ba5, which adds pressure on c7.' }
+  },
+  {
+    id: 'nimzo-indian', name: 'Nimzo-Indian Defense', eco: 'E59', white: false, accent: 'mint',
+    description: 'Pin the knight on c3, give White doubled pawns and attack the center with c5.',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4', 'e3', 'O-O', 'Bd3', 'd5', 'Nf3', 'c5', 'O-O', 'Nc6', 'a3', 'Bxc3', 'bxc3', 'dxc4', 'Bxc4', 'Qc7'],
+    notes: { 1: 'Develop and stop e4 for now.', 3: 'Open the diagonal for your bishop.', 5: 'Pin the knight that supports e4.',
+      7: 'Castle before the center opens.', 9: 'Take your share of the center.', 11: 'Attack d4 from the side.', 13: 'Develop and add pressure to d4.',
+      15: 'Give the bishop for the knight and double White’s c-pawns.', 17: 'Take on c4, so White’s bishop has to move a second time.',
+      19: 'Prepare the e5 break and keep an eye on the c-file.' }
+  },
+  {
+    id: 'grunfeld', name: 'Grünfeld Defense', eco: 'D85', white: false, accent: 'gold',
+    description: 'Let White build a big center, then attack it with your pieces and the c-pawn.',
+    moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'd5', 'cxd5', 'Nxd5', 'e4', 'Nxc3', 'bxc3', 'Bg7', 'Nf3', 'c5', 'Rb1', 'O-O', 'Be2', 'cxd4', 'cxd4', 'Qa5+'],
+    notes: { 1: 'Develop and stop e4 for now.', 3: 'Prepare to fianchetto your bishop.', 5: 'Challenge the center at once.',
+      7: 'Recapture and invite White to take the center.', 9: 'Trade knights before yours is chased away.', 11: 'Aim the bishop at d4.',
+      13: 'Attack the center from the side.', 15: 'Castle before the center opens.', 17: 'Trade on d4 and leave White a pawn to defend.',
+      19: 'Give check and look at the pawn on a2.' }
   }
 ]
 
@@ -188,6 +215,91 @@ export const endgames = [
       2: 'Once the pawn reaches the sixth rank, it no longer shelters the king. Drop the rook all the way back to check from behind.',
       4: 'Check from behind. The king has nowhere to hide.', 6: 'Keep checking. White cannot make progress, so it is a draw.' },
     summary: 'Keep the rook on the third rank until the pawn advances, then check from behind. A textbook draw.'
+  },
+  {
+    id: 'key-squares', name: 'King in front of the pawn', white: true, accent: 'mint', category: 'Pawn endgames',
+    fen: '8/8/4k3/8/8/4K3/4P3/8 w - - 0 1', moves: ['Ke4', 'Kd6', 'Kf5', 'Ke7', 'Ke5', 'Kd7', 'Kf6', 'Ke8', 'Ke6', 'Kd8', 'Kf7', 'Kd7', 'e4', 'Kd6', 'Kf6'],
+    description: 'Lead with the king, not the pawn. Take the squares ahead of the pawn first.',
+    notes: { 0: 'Walk ahead of your pawn and stand opposite the black king.', 2: 'Black stepped aside. Go forward on the other side.',
+      4: 'Stand opposite the king again.', 6: 'Go around on the free side.', 8: 'Face the king once more. It has to give way.',
+      10: 'Step to f7. From here your king guards e6, e7 and e8.', 12: 'The way is clear. Now push the pawn.',
+      14: 'Do not play e5 yet, because the king would take the pawn. Cover e5 first.' },
+    summary: 'The king goes first and the pawn follows. Pushing the pawn too early would have thrown the win away.'
+  },
+  {
+    id: 'outside-passer', name: 'The outside passed pawn', white: true, accent: 'gold', category: 'Pawn endgames',
+    fen: '8/5p2/3k2p1/7p/P2K3P/6P1/5P2/8 w - - 0 1', moves: ['a5', 'Kc6', 'a6', 'Kb6', 'Kd5', 'Kxa6', 'Kd6', 'Kb5', 'Ke7', 'f5', 'Kf6'],
+    description: 'Use a distant passed pawn as bait and win on the other side of the board.',
+    notes: { 0: 'Push the a-pawn. Black’s king has to follow it.', 2: 'Pull the king farther away.', 4: 'Leave the pawn and take the center with your king.',
+      6: 'Black is busy with the a-pawn. Head for the kingside.', 8: 'Attack the pawn on f7.', 10: 'Go after the pawn on g6.' },
+    summary: 'Black’s king is too far away to save the kingside pawns. The a-pawn did its job without promoting.'
+  },
+  {
+    id: 'breakthrough', name: 'Pawn breakthrough', white: true, accent: 'lavender', category: 'Pawn endgames',
+    fen: '8/ppp5/8/PPP4k/8/8/6K1/8 w - - 0 1', moves: ['b6', 'cxb6', 'a6', 'bxa6', 'c6', 'Kg6', 'c7', 'Kf7', 'c8=Q'],
+    description: 'Three pawns face three pawns. Sacrifice two of them to promote the third.',
+    notes: { 0: 'Start with the pawn in the middle.', 2: 'Offer the second pawn and pull the b-pawn away.', 4: 'The c-file is open. Run.',
+      6: 'Keep going. The king is one step too slow.', 8: 'Promote to a queen.' },
+    summary: 'If Black takes with the a-pawn first, play c6 instead and your a-pawn gets through.'
+  },
+  {
+    id: 'queen-vs-pawn', name: 'Queen against a pawn on the seventh', white: true, accent: 'mint', category: 'Queen endgames',
+    fen: '8/8/8/2K5/8/5Q2/3p4/2k5 w - - 0 1', moves: ['Qc3+', 'Kd1', 'Kd4', 'Ke2', 'Qe3+', 'Kd1', 'Kc3', 'Kc1', 'Qxd2+', 'Kb1', 'Qb2#'],
+    description: 'Force the king in front of its own pawn, then use the free move to bring your king closer.',
+    notes: { 0: 'Give a check that makes the king step in front of its pawn.', 2: 'The pawn is blocked. Use the free move to bring your king closer.',
+      4: 'Check again and force the king back in front of the pawn.', 6: 'You have another free move. Come closer.', 8: 'Take the pawn.',
+      10: 'Deliver mate with your king’s support.' },
+    summary: 'This wins against a b-, d-, e- or g-pawn. Against an a-, c-, f- or h-pawn the defender can often save a draw.'
+  },
+  {
+    id: 'wrong-bishop', name: 'The wrong bishop', white: false, accent: 'gold', category: 'Bishop endgames',
+    fen: '3k4/8/8/PK6/3B4/8/8/8 b - - 0 1', moves: ['Kc8', 'Kb6', 'Kb8', 'Be5+', 'Ka8', 'a6'],
+    description: 'You are a bishop and a pawn down, but the bishop cannot control the corner. Save the draw.',
+    notes: { 0: 'The pawn promotes on a8, a light square, and White’s bishop moves on dark ones. Run to the corner.', 2: 'One more step toward a8.',
+      4: 'Go into the corner. The bishop can never drive you out.' },
+    summary: 'It is stalemate. A rook pawn and a bishop of the wrong color cannot win once the king reaches the corner.'
+  },
+  {
+    id: 'triangulation', name: 'Lose a move with a triangle', white: true, accent: 'lavender', category: 'Pawn endgames',
+    fen: '2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1', moves: ['Kc4', 'Kd8', 'Kd4', 'Kc8', 'Kd5', 'Kd8', 'Kd6', 'Kc8', 'c7', 'Kb7', 'Kd7'],
+    description: 'You want this same position with Black to move. Walk a triangle to pass the turn.',
+    notes: { 0: 'Step back to c4. You have more free squares than Black.', 2: 'This is the second side of the triangle. Stay next to d5.',
+      4: 'Return to d5. Now it is Black’s move.', 6: 'Black gave way. Step forward to d6.', 8: 'Push the pawn. Black has to leave c8.',
+      10: 'Protect the pawn and the promotion square.' },
+    summary: 'Your king took three moves to come back to d5 and Black’s king took two to come back to c8, so the turn passed to Black.'
+  },
+  {
+    id: 'reti', name: 'Réti’s double chase', white: true, accent: 'mint', category: 'Pawn endgames',
+    fen: '7K/8/k1P5/7p/8/8/8/8 w - - 0 1', moves: ['Kg7', 'h4', 'Kf6', 'Kb6', 'Ke5', 'h3', 'Kd6', 'h2', 'c7', 'h1=Q', 'c8=Q'],
+    description: 'Your king looks too slow to catch one pawn or to help the other. One path does both.',
+    notes: { 0: 'Walk down the diagonal. It brings you closer to both pawns.', 2: 'Stay on the diagonal.',
+      4: 'Step to e5. You threaten to catch the h-pawn and to support your own.', 6: 'Black ran, so support your own pawn.', 8: 'Push the pawn.',
+      10: 'Promote right after Black. The game is a draw.' },
+    summary: 'Every diagonal step served two goals, and Black could stop only one. Richard Réti composed this study in 1921.'
+  },
+  {
+    id: 'saavedra', name: 'The Saavedra promotion', white: true, accent: 'gold', category: 'Rook endgames',
+    fen: '8/8/1KP5/3r4/8/8/8/k7 w - - 0 1', moves: ['c7', 'Rd6+', 'Kb5', 'Rd5+', 'Kb4', 'Rd4+', 'Kb3', 'Rd3+', 'Kc2', 'Rd4', 'c8=R', 'Ra4', 'Kb3'],
+    description: 'Your pawn is about to promote, but Black has a stalemate trick ready. Avoid it and win.',
+    notes: { 0: 'Push the pawn to the seventh rank.', 2: 'Go down the b-file. On c5 you would let the rook get behind your pawn.', 4: 'Keep going down the b-file.',
+      6: 'One more step down.', 8: 'Now attack the rook. The checks are over.', 10: 'After a new queen, Rc4+ forces stalemate. Choose another piece.',
+      12: 'You already threaten mate on the a-file. Attack the rook as well.' },
+    summary: 'White attacks the rook and threatens Rc1#. Black cannot meet both threats.'
+  },
+  {
+    id: 'vancura', name: 'The Vančura defense', white: false, accent: 'lavender', category: 'Rook endgames',
+    fen: 'R7/6k1/P4r2/1K6/8/8/8/8 b - - 0 1', moves: ['Rf5+', 'Kb6', 'Rf6+', 'Kb7', 'Rf7+', 'Kc6', 'Rf6+', 'Kd5', 'Rb6'],
+    description: 'Hold a rook ending against an a-pawn by attacking the pawn from the side.',
+    notes: { 0: 'White’s king protects the pawn and wants to free the rook. Check from the side.', 2: 'Check from the sixth rank, where the rook also watches the pawn.',
+      4: 'Keep checking from a distance.', 6: 'Check from the sixth rank again.', 8: 'The king has left the pawn. Attack it from the side again.' },
+    summary: 'Your rook ties White’s rook to the pawn, and your king waits on g7 or h7. White cannot make progress, so it is a draw.'
+  },
+  {
+    id: 'c-pawn-draw', name: 'Save a draw with the c-pawn', white: false, accent: 'mint', category: 'Queen endgames',
+    fen: '8/8/8/6K1/1Q6/8/1kp5/8 b - - 0 1', moves: ['Ka1', 'Qc3+', 'Kb1', 'Qb3+', 'Ka1', 'Qxc2'],
+    description: 'White has a queen, but your pawn is one step from promotion. Use the corner.',
+    notes: { 0: 'Do not block your own pawn. Step into the corner.', 2: 'Come back and protect the pawn.', 4: 'Stay away from c1. Leave the pawn and go to the corner.' },
+    summary: 'Taking the pawn is stalemate, and if White does not take it, the king never gets time to come closer. It is a draw.'
   }
 ]
 

@@ -2,12 +2,13 @@ import { sample } from './study-data.mjs'
 import { readSettings } from './settings.mjs'
 import { readOnboarding } from './coach.mjs'
 import { migratePuzzleTracks, puzzleRecord } from './puzzle-data.mjs'
+import { joinImprove, readImprove } from './improve.mjs'
 
 export function restoreStudy(saved) {
   const initial = { username: '', games: [], reports: {}, attempts: {}, completed: {}, profiles: {}, lichess: null, lichessProfiles: {} }
   const profiles = Object.fromEntries(Object.entries(saved?.profiles || {}).map(([key, profile]) =>
-    [key, { ...profile, puzzles: migratePuzzleTracks(profile?.puzzles), onboarding: readOnboarding(profile?.onboarding), coachProfile: profile?.coachProfile ?? null }]))
-  return { ...initial, ...saved, profiles, puzzles: migratePuzzleTracks(saved?.puzzles), settings: readSettings(saved?.settings),
+    [key, { ...profile, puzzles: migratePuzzleTracks(profile?.puzzles), improve: readImprove(profile?.improve), onboarding: readOnboarding(profile?.onboarding), coachProfile: profile?.coachProfile ?? null }]))
+  return { ...initial, ...saved, profiles, puzzles: migratePuzzleTracks(saved?.puzzles), improve: readImprove(saved?.improve), settings: readSettings(saved?.settings),
     onboarding: readOnboarding(saved?.onboarding), coachProfile: saved?.coachProfile ?? null }
 }
 
@@ -32,7 +33,7 @@ export function trackAccount(study, username, account) {
   if (study.username) {
     profiles['@' + study.username] = {
       ...siteData(study, site => site === 'chesscom'), account: study.account, syncedAt: study.syncedAt,
-      puzzles: study.puzzles, completed: study.completed, coachProfile: study.coachProfile, onboarding: study.onboarding
+      puzzles: study.puzzles, completed: study.completed, improve: study.improve, coachProfile: study.coachProfile, onboarding: study.onboarding
     }
   }
 
@@ -44,6 +45,7 @@ export function trackAccount(study, username, account) {
     // Progress made while no account was linked moves to the account you link next.
     puzzles: migratePuzzleTracks(study.username ? saved?.puzzles : fuller(study.puzzles, saved?.puzzles)),
     completed: study.username ? saved?.completed || {} : { ...saved?.completed, ...study.completed },
+    improve: study.username ? readImprove(saved?.improve) : joinImprove(study.improve, saved?.improve),
     coachProfile: saved?.coachProfile ?? null, onboarding: readOnboarding(study.username ? saved?.onboarding : study.onboarding)
   }
 }

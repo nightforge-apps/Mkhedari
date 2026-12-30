@@ -7,6 +7,8 @@ import { phases, puzzleTracks, themeGroups, themes } from '../src/puzzle-data.mj
 import { onboardingOptions, reviewThemes } from '../src/coach.mjs'
 import { accents, boardThemes, levels, modes, palettes, timeControls } from '../src/settings.mjs'
 import { openingFamilies, parseOpenings } from '../src/opening-library.mjs'
+import { middlegames } from '../src/middlegames.mjs'
+import { bundles, sections } from '../src/improve.mjs'
 
 const source = new URL('../src/', import.meta.url)
 
@@ -65,7 +67,8 @@ export function translationKeys() {
   const keys = sourceKeys()
   for (const key of explanationKeys()) keys.add(key)
   const add = (...values) => values.flat().filter(value => typeof value === 'string' && value).forEach(value => keys.add(value))
-  add([...lessons, ...endgames, ...starterLessons, firstBlackOpening].flatMap(lessonText))
+  add([...lessons, ...endgames, ...middlegames, ...starterLessons, firstBlackOpening].flatMap(lessonText))
+  add(bundles.flatMap(bundle => [bundle.name, bundle.text, ...bundle.habits, ...bundle.steps.map(step => step.name)]), Object.values(sections).map(section => section.label))
   add(Object.keys(topics), Object.values(topics))
   add(Object.values(phases).flatMap(phase => [phase.label, phase.text]), themeGroups.map(group => group.label))
   add(Object.values(themes).flatMap(theme => [theme.label, theme.text]))
@@ -88,14 +91,14 @@ export const externalKeys = [
   'True black in dark mode. Suits OLED screens.', 'Show only icons in the sidebar.', 'Fewer animations. Windows’ own setting is always respected.',
   'To analyze', 'never', 'Every endgame type, matched to your rating.', 'Opposition, races, and breakthroughs.',
   'Active rooks and cutting off the king.', 'Color complexes and passed pawns.', 'Forks and outposts.', 'Checks and mating nets.',
-  'Home', 'Your games', 'Practice', 'Puzzles', 'Openings', 'Endgames', 'Stats', 'Settings',
+  'Home', 'Improve', 'Your games', 'Practice', 'Puzzles', 'Openings', 'Endgames', 'Stats', 'Settings',
   'Board', 'Pieces', 'Interface', 'Training', 'Board colors', 'Coordinates', 'Inside', 'Outside', 'Off', 'Highlight last move',
   'Show legal-move dots', 'Piece animation', 'Fast', 'Normal', 'Slow', 'Show board arrows and hint markers', 'Puzzle orientation',
   'Side to move', 'Always White', 'Piece set', 'Language', 'Interface theme', 'Accent color', 'UI scale', 'Compact sidebar',
   'Reduce motion', 'Play sounds', 'Volume', 'Daily puzzle goal', 'Use puzzle timers', 'Blitz timer', 'Bullet timer',
   'Advance after a solved puzzle', 'Allow hints', 'Analysis depth', 'Deep', 'A few seconds a game. Good for a quick look at many games.', 'About 10 seconds a game on a fast computer. Catches most mistakes and brilliant moves.', 'About half a minute a game on a fast computer. Searches much further and agrees most often with Chess.com.', 'Your level', 'Main time control',
   'Win', 'Loss', 'Draw', 'Study example', 'white', 'black', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'target',
-  'Chessboard', 'Game position', 'Practice chessboard', 'Puzzle chessboard', 'Learn chess board', 'Endgame lesson chessboard',
+  'Chessboard', 'Game position', 'Practice chessboard', 'Puzzle chessboard', 'Learn chess board', 'Endgame lesson chessboard', 'Middlegame lesson chessboard',
   'Opening lesson chessboard', 'Opening line chessboard', 'Opponent’s move {move}', 'Settings preview chessboard', 'Piece set preview chessboard',
   'Opening setup', 'Other variations', 'Two Knights Defense', 'Evans Gambit', 'Giuoco Piano', 'Giuoco Pianissimo', 'Scotch Gambit',
   'Brilliant', 'Great', 'Best', 'Excellent', 'Good', 'Book', 'Forced', 'Inaccuracy', 'Mistake', 'Miss', 'Blunder',

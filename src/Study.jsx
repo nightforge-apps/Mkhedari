@@ -337,7 +337,7 @@ export function Openings({ coach, complete, initialLesson, games = [], onComplet
 export function Endgames({ coach, complete, initialLesson, onComplete, onPuzzles }) {
   const [active, setActive] = useState(() => endgames.find(lesson => lesson.id === initialLesson))
   const experienced = experiencedLevels.includes(coach.level)
-  const groups = experienced ? ['Rook endgames', 'Pawn endgames', 'Basic checkmate'] : ['Basic checkmate', 'Pawn endgames', 'Rook endgames']
+  const groups = experienced ? ['Rook endgames', 'Pawn endgames', 'Queen endgames', 'Bishop endgames', 'Basic checkmate'] : ['Basic checkmate', 'Pawn endgames', 'Rook endgames', 'Queen endgames', 'Bishop endgames']
   const recommended = experienced ? ['lucena', 'philidor'] : ['rook-mate', 'queen-mate', 'ladder-mate', 'square-rule']
   const weakness = coach.weaknesses.find(item => item.theme === 'Endgame decisions' && item.mode === coach.mainTimeControl)
     || coach.weaknesses.find(item => item.theme === 'Endgame decisions')
@@ -363,14 +363,14 @@ export function Endgames({ coach, complete, initialLesson, onComplete, onPuzzles
   </div>
 }
 
-function yourMoves(lesson) {
+export function yourMoves(lesson) {
   if (lesson.exercises) return lesson.exercises.length
   const side = lesson.white ? 'w' : 'b'
   const startsWithYou = new Chess(lesson.fen).turn() === side
   return lesson.moves.filter((_, index) => (index % 2 === 0) === startsWithYou).length
 }
 
-const categoryGlyph = { 'Basic checkmate': '♚', 'Pawn endgames': '♙', 'Rook endgames': '♜' }
+const categoryGlyph = { 'Basic checkmate': '♚', 'Pawn endgames': '♙', 'Rook endgames': '♜', 'Queen endgames': '♛', 'Bishop endgames': '♝' }
 
 function LessonCards({ items, complete, onSelect, recommended = [], previewPosition = false }) {
   return <div className="lesson-grid">{items.map(lesson => <button key={lesson.id} className={'panel lesson-card' + (complete[lesson.id] ? ' complete' : '')} onClick={() => onSelect(lesson)}>
@@ -385,7 +385,7 @@ function LessonCards({ items, complete, onSelect, recommended = [], previewPosit
     </button>)}</div>
 }
 
-function GuidedLesson(props) {
+export function GuidedLesson(props) {
   return props.lesson.exercises ? <StarterExercises {...props} /> : <GuidedLine {...props} />
 }
 
@@ -441,7 +441,7 @@ function StarterExercises({ lesson, backLabel, onBack, onPractice }) {
   </>
 }
 
-export function GuidedLine({ lesson, backLabel, onBack, onComplete, onNext }) {
+export function GuidedLine({ lesson, backLabel, onBack, onComplete, onNext, nextLabel = t('Next lesson') }) {
   const settings = usePreferences()
   const side = lesson.white ? 'w' : 'b'
   const first = new Chess(lesson.fen).turn() === side ? 0 : 1
@@ -503,7 +503,7 @@ export function GuidedLine({ lesson, backLabel, onBack, onComplete, onNext }) {
     <PageTitle title={t(lesson.name)} subtitle={lesson.course ? t(side === 'w' ? 'Practice as White' : 'Practice as Black') : t(lesson.description)} />
     <div className="study-grid">
       <Board fen={frames[ply].fen} orientation={side} last={last ? [last.from, last.to] : []}
-        onMove={done || replying ? undefined : play} label={lesson.fen ? 'Endgame lesson chessboard' : 'Opening lesson chessboard'} />
+        onMove={done || replying ? undefined : play} label={lesson.category === 'Middlegame' ? 'Middlegame lesson chessboard' : lesson.fen ? 'Endgame lesson chessboard' : 'Opening lesson chessboard'} />
       <div className="study-side">
         <section className="panel section-panel lesson-panel">
           <div className="topic-label"><BookOpen size={16} /> {lesson.eco
@@ -522,7 +522,7 @@ export function GuidedLine({ lesson, backLabel, onBack, onComplete, onNext }) {
           </>)}
           <Explanation sections={explained} />
           <div className="actions">
-            {done && onNext && <button className="button primary" onClick={onNext}>{t('Next lesson')} <ChevronRight size={16} /></button>}
+            {done && onNext && <button className="button primary" onClick={onNext}>{nextLabel} <ChevronRight size={16} /></button>}
             {nextMove && settings.training.hints && <button className="button secondary" onClick={() => setReveal(!reveal)}><CircleHelp size={16} />{t(reveal ? 'Hide move' : 'Show move')}</button>}
             <button className="button ghost" onClick={() => {
               clearTimeout(replyTimer.current)

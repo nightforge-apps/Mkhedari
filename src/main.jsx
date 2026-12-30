@@ -4,6 +4,7 @@ import { ArrowDownToLine, Menu, Moon, Search, Settings as Gear, Sun, Swords, X }
 import { orderedDrills, sample, schedule } from './study-data.mjs'
 import { cleanError, Games, ImportDialog, versus } from './Overview.jsx'
 import { Home } from './Home.jsx'
+import { Improve } from './Improve.jsx'
 import { Review } from './Review.jsx'
 import { Logo, NavIcon } from './nav-icons.jsx'
 import { Practice, PracticeMenu, PracticeWaiting, Openings, Endgames } from './Study.jsx'
@@ -19,6 +20,7 @@ import { buildCoachProfile, prioritizePractice } from './coach.mjs'
 import { gameSite, mergeGames, removeAccount, removeLichess, restoreStudy, trackAccount, trackLichess } from './accounts.mjs'
 import { favoritesPgn, readFavorites, toggleFavorite, withReports, writeFavorites } from './favorites.mjs'
 import { recordTrackPuzzle, trackPuzzleRecord } from './puzzle-data.mjs'
+import { playerLevel, recordStepPuzzle, recordTest } from './improve.mjs'
 import { AnalysisBoard } from './AnalysisBoard.jsx'
 import { LocalPlay } from './LocalPlay.jsx'
 import { newMatch, updateMatch } from './local-match.mjs'
@@ -28,8 +30,10 @@ import './table.css'
 import './lumen.css'
 
 const storageKey = 'chess-study-v1'
+// Ctrl and the number of its place opens a section; Improve came later and uses 0, so the others kept theirs.
 const navigation = [
   { id: 'home', label: 'Home' },
+  { id: 'improve', label: 'Improve' },
   { id: 'games', label: 'Your games' },
   { id: 'practice', label: 'Practice' },
   { id: 'puzzles', label: 'Puzzles' },
@@ -39,6 +43,7 @@ const navigation = [
   { id: 'play', label: 'Local game' },
   { id: 'analysis', label: 'Analysis board' }
 ]
+const shortcuts = ['improve', ...navigation.map(item => item.id).filter(id => id !== 'improve')]
 function readStudy() {
   // The save file is the source of truth; older versions kept everything in localStorage.
   for (const read of [() => window.study.loadStudy(), () => localStorage.getItem(storageKey)]) {
@@ -119,6 +124,7 @@ function App() {
   const { settings } = study
   setLanguage(settings.interface.language)
   const coach = useMemo(() => buildCoachProfile(study), [study.account, study.lichess, study.games, study.reports, study.puzzles, study.completed, study.settings, study.onboarding])
+  const level = useMemo(() => playerLevel(study), [study.account, study.lichess, study.settings, study.onboarding])
   useEffect(() => setStudy(previous => previous.coachProfile === coach ? previous : { ...previous, coachProfile: coach }), [coach])
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -190,10 +196,10 @@ function App() {
   useEffect(() => {
     function onKey(event) {
       if (!event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return
-      const index = Number(event.key) - 1
-      if (index >= 0 && index < navigation.length) {
+      const section = /^\d$/.test(event.key) && shortcuts[event.key]
+      if (section) {
         event.preventDefault()
-        navigate(navigation[index].id)
+        navigate(section)
       } else if (event.key === ',') {
         event.preventDefault()
         navigate('settings')
@@ -427,6 +433,8 @@ function App() {
     setStudy(previous => ({ ...previous, completed: { ...previous.completed, [id]: Date.now() } }))
   }
 
+  const changeImprove = change => setStudy(previous => ({ ...previous, improve: change(previous.improve) }))
+
   function saveBeforeRestart() {
     const saved = window.study.saveStudyNow(JSON.stringify(study))
     setStorageError(!saved)
@@ -446,9 +454,9 @@ function App() {
     <div className={'layout' + (menuOpen ? ' menu-open' : '')}>
     <aside className="sidebar" id="navigation-panel">
       <div className="sidebar-browse">
-        <nav aria-label={t('Main navigation')}>{navigation.map(({ id, label }, index) =>
+        <nav aria-label={t('Main navigation')}>{navigation.map(({ id, label }) =>
           <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => navigate(id)}
-            title={t(label) + ' (Ctrl+' + (index + 1) + ')'}
+            title={t(label) + ' (Ctrl+' + shortcuts.indexOf(id) + ')'}
             aria-label={t(label)} aria-current={tab === id ? 'page' : undefined}><NavIcon id={id} /><span>{t(label)}</span>
             {id === 'practice' && due > 0 && <span className="nav-count">{due}</span>}
           </button>
@@ -480,7 +488,12 @@ function App() {
           onImport={importFrom} onAnalysis={() => navigate('analysis')} onSample={trySample} onGames={() => navigate('games')} onGame={openGame}
           onAnalyze={game => { openGame(game); void runAnalysis([game]) }} onManage={() => setAccountSite(names.chesscom ? 'chesscom' : 'lichess')} onSync={() => syncLinked()}
           onPlay={minutes => { dispatchMatch({ type: 'new', minutes, now: Date.now() }); navigate('play') }}
-          onPractice={() => navigate('practice')} onDrill={openDrill} onPuzzles={openPuzzles} />}
+          onPractice={() => navigate('practice')} onDrill={openDrill} onPuzzles={openPuzzles}
+          level={level} completed={study.completed} improve={study.improve} onPlan={(bundle, step) => openLesson('improve', bundle && [bundle, step].filter(Boolean).join('/'))} />}
+        {tab === 'improve' && <Improve key={study.username + trainingRoute} level={level} names={names} completed={study.completed} improve={study.improve} record={study.puzzles} coach={coach}
+          initial={trainingRoute} workspaceRef={workspace} onConnect={openImport} onComplete={completeLesson} onRecord={recordPuzzleResult}
+          onStart={bundle => changeImprove(saved => saved.last === bundle ? saved : { ...saved, last: bundle })}
+          onSolved={(step, puzzle) => changeImprove(saved => recordStepPuzzle(saved, step, puzzle))} onTest={(step, score) => changeImprove(saved => recordTest(saved, step, score))} />}
         {tab === 'games' && (currentGame
           ? <Review key={currentGame.id} game={currentGame} account={gameSite(currentGame) === 'lichess' ? study.lichess?.profile : study.account} report={study.reports[currentGame.id] || currentGame.report}
             favorite={favorites.some(entry => entry.id === currentGame.id)} onFavorite={() => toggleFavoriteGame(currentGame)}

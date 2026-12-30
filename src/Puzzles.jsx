@@ -101,16 +101,18 @@ export function PuzzleHome({ record, coach, onStart }) {
   </>
 }
 
-export function PuzzleSession({ filter, record, coach, onRecord, onBack, onFinishLesson }) {
+// `set` runs a fixed set of puzzles from a training bundle: it picks them, counts them and ends the session.
+export function PuzzleSession({ filter, set, record, coach, backLabel, onRecord, onBack, onFinishLesson }) {
   const settings = usePreferences()
-  const track = filter.kind === 'track' ? filter.value : 'mix'
+  const track = filter?.kind === 'track' ? filter.value : 'mix'
   const seed = coach.puzzleTargets[track]
   const stats = trackPuzzleRecord(record, track, seed)
   const clockConfig = puzzleTracks[track].clock
   const clock = clockConfig && settings.training.timer ? { ...clockConfig, seconds: settings.training[clockConfig.setting] } : null
   const weaknesses = [...(coach.weaknessByMode[track] || []), ...coach.weaknesses].slice(0, 5).flatMap(item => item.tags)
-  const easy = filter.easy || coach.level === 'starter' || coach.level === 'beginner'
+  const easy = filter?.easy || coach.level === 'starter' || coach.level === 'beginner'
   function choosePuzzle(exclude) {
+    if (set) return set.pick(exclude)
     return pickPuzzle(puzzles, filter, { rating: stats.rating, log: stats.log, track, weaknesses, easy, exclude })
   }
   const [puzzle, setPuzzle] = useState(() => choosePuzzle())
@@ -167,6 +169,7 @@ export function PuzzleSession({ filter, record, coach, onRecord, onBack, onFinis
     }
     const timing = puzzleTiming(clock, seconds, won)
     const next = onRecord(puzzle, won, { track, seed, ...timing })
+    set?.onResult(puzzle, won)
     setResult({ won, change: next.rating - stats.rating, ...timing })
   }
 
@@ -230,8 +233,10 @@ export function PuzzleSession({ filter, record, coach, onRecord, onBack, onFinis
 
   function nextPuzzle() {
     retrying.current = false
+    if (set?.finished) { set.onFinish(); return }
     const exclude = [...lessonSeen, ...(puzzle ? [puzzle[0]] : [])]
-    if (filter.kind === 'lesson') {
+    if (set) setLessonSeen(exclude)
+    if (filter?.kind === 'lesson') {
       if (exclude.length >= filter.count) { onFinishLesson(); return }
       setLessonSeen(exclude)
     }
@@ -256,9 +261,11 @@ export function PuzzleSession({ filter, record, coach, onRecord, onBack, onFinis
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  const back = backLabel || t(filter.kind === 'lesson' ? 'Learn chess' : 'All puzzles')
+  const title = set ? set.title : filterName(filter)
   if (!puzzle) return <>
-    <button className="button ghost back" onClick={onBack}><ArrowLeft size={16} /> {t(filter.kind === 'lesson' ? 'Learn chess' : 'All puzzles')}</button>
-    <PageTitle title={filterName(filter)} subtitle={t('No puzzles match this selection.')} />
+    <button className="button ghost back" onClick={onBack}><ArrowLeft size={16} /> {back}</button>
+    <PageTitle title={title} subtitle={t('No puzzles match this selection.')} />
   </>
 
   const expected = state && state.status === 'play' ? solution[state.ply] : null
@@ -268,8 +275,8 @@ export function PuzzleSession({ filter, record, coach, onRecord, onBack, onFinis
   const movesLeft = Math.ceil((solution.length - 1) / 2)
 
   return <>
-    <button className="button ghost back" onClick={onBack}><ArrowLeft size={16} /> {t(filter.kind === 'lesson' ? 'Learn chess' : 'All puzzles')}</button>
-    <PageTitle title={filterName(filter)} subtitle={filter.kind === 'lesson' ? t('Puzzle {n} of {total}', { n: lessonSeen.length + 1, total: filter.count }) : t('Puzzle rating {rating} · streak {streak}', { rating: stats.rating, streak: stats.streak })} />
+    <button className="button ghost back" onClick={onBack}><ArrowLeft size={16} /> {back}</button>
+    <PageTitle title={title} subtitle={set ? set.subtitle : filter.kind === 'lesson' ? t('Puzzle {n} of {total}', { n: lessonSeen.length + 1, total: filter.count }) : t('Puzzle rating {rating} · streak {streak}', { rating: stats.rating, streak: stats.streak })} />
     <div className="study-grid">
       <Board fen={state?.fen || puzzle[1]} orientation={orientation} last={state?.last || []}
         onMove={state?.status === 'play' ? play : undefined} label="Puzzle chessboard" badge={state?.mark}
@@ -300,8 +307,8 @@ export function PuzzleSession({ filter, record, coach, onRecord, onBack, onFinis
           {!done && <Explanation sections={notes} />}
           <div className="actions">
             {done ? <button className="button primary" onClick={nextPuzzle}>
-              {t(filter.kind === 'lesson' && lessonSeen.length + 1 === filter.count ? 'Complete lesson' : 'Next puzzle')}</button> : <>
-              {settings.training.hints && <button className="button secondary" onClick={() => setHint(Math.min(2, hint + 1))} disabled={state?.status !== 'play' || hint >= 2}>
+              {set?.finished ? set.finishLabel : t(filter?.kind === 'lesson' && lessonSeen.length + 1 === filter.count ? 'Complete lesson' : 'Next puzzle')}</button> : <>
+              {settings.training.hints && !set?.test && <button className="button secondary" onClick={() => setHint(Math.min(2, hint + 1))} disabled={state?.status !== 'play' || hint >= 2}>
                 <Lightbulb size={16} /> {t(hint === 0 ? 'Hint' : 'Show the move')}</button>}
               <button className="button ghost" onClick={showSolution} disabled={state?.status !== 'play'}><Eye size={16} /> {t('Solution')}</button>
             </>}
