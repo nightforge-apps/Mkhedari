@@ -1,11 +1,9 @@
 import React from 'react'
-import { CalendarDays, ChevronRight, Rocket, Star, Timer, Zap } from 'lucide-react'
-import { timeAgo } from './Account.jsx'
+import { ChevronRight, Star, Timer } from 'lucide-react'
+import { modeIcons, timeAgo } from './Account.jsx'
 import { gameInfo } from './game-report.mjs'
 import { t, tn } from './i18n.mjs'
 import { gameMode, outcomeName, siteName } from './Overview.jsx'
-
-const modeIcons = { rapid: Timer, blitz: Zap, bullet: Rocket, daily: CalendarDays }
 
 export function formatName(game, info = gameInfo(game)) {
   const { timeControl } = info

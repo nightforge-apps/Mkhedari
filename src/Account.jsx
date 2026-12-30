@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, CalendarDays, Check, RefreshCw, ShieldCheck, Trash2, UserRound, UsersRound, X } from 'lucide-react'
+import { ArrowDownToLine, CalendarDays, Check, RefreshCw, Rocket, ShieldCheck, Timer, Trash2, UserRound, UsersRound, X, Zap } from 'lucide-react'
 import { siteNames } from './accounts.mjs'
 import { Segmented, siteOptions } from './Overview.jsx'
 import { t, tn } from './i18n.mjs'
 
 const ratingNames = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', classical: 'Classical', daily: 'Daily', correspondence: 'Correspondence' }
+export const modeIcons = { rapid: Timer, blitz: Zap, bullet: Rocket, daily: CalendarDays }
+const cardModes = ['rapid', 'blitz', 'bullet']
 
 export function timeAgo(time) {
   if (!time) return t('never')
@@ -28,13 +30,19 @@ export function Avatar({ account, username, size = 34 }) {
 
 export function AccountCard({ site: id, username, account, detail, onOpen }) {
   const site = siteNames[id]
-  const label = site + (username ? ': ' + (account?.username || username) : ' · ' + t('Connect account'))
+  const ratings = username && cardModes.some(mode => account?.ratings?.[mode] != null) ? cardModes.map(mode => [mode, account.ratings[mode] ?? '–']) : []
+  const label = [site + (username ? ': ' + (account?.username || username) : ' · ' + t('Connect account')),
+    ...ratings.map(([mode, rating]) => t(ratingNames[mode]) + ' ' + rating)].join(' · ')
   return <button type="button" className="account-card" onClick={onOpen} title={label} aria-label={label}>
     <Avatar account={account} username={username} />
     <span className="account-text">
       <strong>{username ? account?.username || username : site}</strong>
       <small>{username ? <><span className="local-dot" /> {site}{detail && ' · ' + detail}</> : t('Connect account')}</small>
     </span>
+    {ratings.length > 0 && <span className="account-ratings">{ratings.map(([mode, rating]) => {
+      const Icon = modeIcons[mode]
+      return <span key={mode}><Icon size={15} /> {rating}</span>
+    })}</span>}
   </button>
 }
 

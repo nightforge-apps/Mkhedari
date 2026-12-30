@@ -29,6 +29,12 @@
 .nav-icon .handle { stroke-width: 3; }
 .nav-icon .trend { stroke-width: 1.7; }
 .account-card { margin: 0; min-height: 46px; border: 1px solid var(--border-strong); border-radius: 13px; background: transparent; padding: 6px 12px; }
+.account-card:has(.account-ratings) { flex-wrap: wrap; row-gap: 5px; padding-block: 8px; }
+.account-card .account-text { flex: 1 1 0; }
+.account-ratings { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.account-ratings > span { display: flex; align-items: center; gap: 5px; }
+.account-ratings svg { flex: 0 0 auto; color: var(--dim); }
+:root[data-sidebar='compact'] .layout:not(.menu-open) .account-ratings { display: none; }
 .content { padding: 20px 28px 40px; }
 
 /* Linked accounts */
@@ -338,10 +344,15 @@ button.engine-line:hover { background: var(--surface-hover); }
   :root { --side: 72px; }
   .titlebar-brand { font-size: 0; }
   .layout:not(.menu-open) .account-card { justify-content: center; width: 46px; padding: 5px; }
+  .layout:not(.menu-open) .account-ratings { display: none; }
 }
-/* The icon-only sidebar stacks its tools, so a short window needs shorter rows. */
+/* The account ratings, and the stacked tools of the icon-only sidebar, need shorter rows in a short window. */
 @media (max-height: 860px) {
+  .layout:not(.menu-open) .nav { min-height: 41px; padding-block: 4px; }
   :root[data-sidebar='compact'] .layout:not(.menu-open) .nav { min-height: 38px; padding-block: 4px; }
+}
+@media (max-height: 740px) {
+  .layout:not(.menu-open) .nav { min-height: 36px; padding-block: 2px; }
 }
 @media (max-width: 820px) and (max-height: 860px) {
   .layout:not(.menu-open) .nav { min-height: 38px; padding-block: 4px; }
