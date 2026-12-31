@@ -42,15 +42,17 @@ function italianChapter(variation) {
   return variation.split(',')[0]
 }
 
+// An example game continues a named line, so it is long enough to practise.
+export const withExample = (line, id, examples) => ({ ...line, namedPlies: line.moves.length,
+  moves: examples[id] ? [...line.moves, ...examples[id]] : line.moves })
+
 export function openingChapters(family, examples = {}) {
   const groups = new Map()
   const guided = guidedOpenings.filter(lesson => guidedFamily(lesson) === family.name)
-  const withExample = (line, id) => ({ ...line, namedPlies: line.moves.length,
-    moves: examples[id] ? [...line.moves, ...examples[id]] : line.moves })
-  const intro = guided.map(lesson => ({ ...withExample(lesson, lesson.moves.join(' ')), guided: true }))
+  const intro = guided.map(lesson => ({ ...withExample(lesson, lesson.moves.join(' '), examples), guided: true }))
   for (const line of family.lines) {
     const branch = family.name === 'Italian Game' ? italianChapter(line.variation) : line.variation.split(',')[0]
-    const entry = withExample(line, line.id)
+    const entry = withExample(line, line.id, examples)
     if (!branch || line.id === family.root.id) {
       intro.push(entry)
       continue

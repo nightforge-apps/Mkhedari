@@ -17,20 +17,23 @@ import { Preferences } from './preferences.jsx'
 import { accentColor, palettes, readSettings } from './settings.mjs'
 import { languages, setLanguage, t, tn } from './i18n.mjs'
 import { buildCoachProfile, prioritizePractice } from './coach.mjs'
-import { gameSite, mergeGames, removeAccount, removeLichess, restoreStudy, trackAccount, trackLichess } from './accounts.mjs'
+import { addGames, gameSite, mergeGames, oldestGame, removeAccount, removeLichess, restoreStudy, trackAccount, trackLichess } from './accounts.mjs'
 import { favoritesPgn, readFavorites, toggleFavorite, withReports, writeFavorites } from './favorites.mjs'
 import { recordTrackPuzzle, trackPuzzleRecord } from './puzzle-data.mjs'
 import { playerLevel, recordStepPuzzle, recordTest } from './improve.mjs'
 import { AnalysisBoard } from './AnalysisBoard.jsx'
-import { LocalPlay } from './LocalPlay.jsx'
-import { newMatch, updateMatch } from './local-match.mjs'
+import { chosenOpponent, defaultPlay, levelRating, LocalPlay, useStockfish } from './LocalPlay.jsx'
+import { matchGame, newMatch, updateMatch } from './local-match.mjs'
+import { NextMove } from './NextMove.jsx'
+import { newBoard } from './next-move.mjs'
+import { dueLines, isOpeningLine, reviewLine } from './opening-review.mjs'
 import './style.css'
 import './shell.css'
 import './table.css'
 import './lumen.css'
 
 const storageKey = 'chess-study-v1'
-// Ctrl and the number of its place opens a section; Improve came later and uses 0, so the others kept theirs.
+// Ctrl and the number of its place opens a section; Improve came later and uses 0, so the others kept theirs. All ten are taken.
 const navigation = [
   { id: 'home', label: 'Home' },
   { id: 'improve', label: 'Improve' },
@@ -40,10 +43,11 @@ const navigation = [
   { id: 'openings', label: 'Openings' },
   { id: 'endgames', label: 'Endgames' },
   { id: 'stats', label: 'Stats' },
-  { id: 'play', label: 'Local game' },
+  { id: 'play', label: 'Play' },
+  { id: 'next', label: 'Next move board' },
   { id: 'analysis', label: 'Analysis board' }
 ]
-const shortcuts = ['improve', ...navigation.map(item => item.id).filter(id => id !== 'improve')]
+const shortcuts = ['improve', ...navigation.map(item => item.id).filter(id => !['improve', 'next'].includes(id))]
 function readStudy() {
   // The save file is the source of truth; older versions kept everything in localStorage.
   for (const read of [() => window.study.loadStudy(), () => localStorage.getItem(storageKey)]) {
@@ -76,7 +80,7 @@ function TitleBar({ menuOpen, toggleMenu, onPlay, onSettings, query, onQuery, se
         onKeyDown={event => { if (event.key === 'Escape') { onQuery(''); event.currentTarget.blur() } }} />
       <kbd>Ctrl K</kbd>
     </label>
-    <button className="mobile-tool icon-button" aria-label={t('Local game')} onClick={onPlay}><Swords /></button>
+    <button className="mobile-tool icon-button" aria-label={t('Play')} onClick={onPlay}><Swords /></button>
     <button className="mobile-tool icon-button" aria-label={t('Settings')} onClick={onSettings}><Gear /></button>
     <div className="title-actions">
       <div className="language-switch" role="group" aria-label={t('Language')}>{Object.entries(languages).map(([id, name]) =>
@@ -94,6 +98,15 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [match, dispatchMatch] = useReducer(updateMatch, undefined, () => newMatch())
   const [boardFlipped, setBoardFlipped] = useState(false)
+  // The game against Stockfish is kept apart, so both can be under way.
+  const [engineMatch, dispatchEngineMatch] = useReducer(updateMatch, undefined, () => newMatch())
+  const [engineFlipped, setEngineFlipped] = useState(false)
+  const [savedMatch, setSavedMatch] = useState(null)
+  const [playMode, setPlayMode] = useState('stockfish')
+  const stockfish = useStockfish(engineMatch, dispatchEngineMatch)
+  const [nextBoard, setNextBoard] = useState(() => newBoard())
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [olderNote, setOlderNote] = useState('')
   const [analysisSession, setAnalysisSession] = useState({ moves: [], ply: 0 })
   const [gameId, setGameId] = useState(null)
   const [drillId, setDrillId] = useState(null)
@@ -229,6 +242,8 @@ function App() {
   const activeDrill = queue.find(drill => drill.id === drillId) || queue[0]
   const practiceGame = practiceScope && practiceScope !== 'all' ? study.games.find(game => game.id === practiceScope) : null
   const due = drills.filter(drill => (study.attempts[drill.id]?.dueAt || 0) <= Date.now()).length
+  const openingsDue = dueLines(study.completed, study.openingReviews)
+  const playSettings = { ...defaultPlay, ...study.play }
 
   function navigate(id) {
     setMenuOpen(false)
@@ -409,6 +424,44 @@ function App() {
     }
   }
 
+  // Starts a game against Stockfish, or continues an earlier one from the position after `line`.
+  function playStockfish({ minutes = playSettings.minutes, line = [], you } = {}) {
+    const opponent = chosenOpponent({ ...playSettings, color: you || playSettings.color }, level)
+    dispatchEngineMatch({ type: 'new', minutes, line, opponent, now: Date.now() })
+    setEngineFlipped(opponent.color === 'w')
+    setSavedMatch(null)
+    navigate('play')
+    setPlayMode('stockfish')
+  }
+
+  // A finished game against Stockfish joins your games, so it can be reviewed and its mistakes practised.
+  useEffect(() => {
+    if (!engineMatch.opponent || !engineMatch.result) return
+    const game = matchGame(engineMatch, names.chesscom || names.lichess || t('You'))
+    if (!game) return
+    window.study.finishMatch(game.pgn).then(({ opening }) => {
+      const saved = { ...game, opening }
+      setStudy(previous => addGames(previous, [saved]))
+      setSavedMatch(saved)
+    }, error => setMessage(cleanError(error)))
+  }, [engineMatch.result])
+
+  async function loadOlder(sites) {
+    setOlderNote('')
+    setLoadingOlder(true)
+    try {
+      let count = 0
+      for (const site of sites) {
+        const games = await window.study.olderGames(site, names[site], oldestGame(study.games, site))
+        count += games.length
+        setStudy(previous => (site === 'lichess' ? previous.lichess?.name : previous.username) === names[site] ? addGames(previous, games) : previous)
+      }
+      setOlderNote(count ? tn(count, 'Loaded {n} older game.', 'Loaded {n} older games.') : t('No older games were found.'))
+    } catch (error) {
+      setOlderNote(cleanError(error))
+    } finally { setLoadingOlder(false) }
+  }
+
   function trySample() {
     setStudy(previous => previous.games.some(game => game.id === sample.id) ? previous
       : { ...previous, games: [...previous.games, sample] })
@@ -429,8 +482,9 @@ function App() {
     if (next) setDrillId(next.id)
   }
 
-  function completeLesson(id) {
-    setStudy(previous => ({ ...previous, completed: { ...previous.completed, [id]: Date.now() } }))
+  function completeLesson(id, clean = true) {
+    setStudy(previous => ({ ...previous, completed: { ...previous.completed, [id]: Date.now() },
+      ...(isOpeningLine(id) && { openingReviews: reviewLine(previous.openingReviews, previous.completed, id, clean) }) }))
   }
 
   const changeImprove = change => setStudy(previous => ({ ...previous, improve: change(previous.improve) }))
@@ -456,9 +510,10 @@ function App() {
       <div className="sidebar-browse">
         <nav aria-label={t('Main navigation')}>{navigation.map(({ id, label }) =>
           <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => navigate(id)}
-            title={t(label) + ' (Ctrl+' + shortcuts.indexOf(id) + ')'}
+            title={t(label) + (shortcuts.includes(id) ? ' (Ctrl+' + shortcuts.indexOf(id) + ')' : '')}
             aria-label={t(label)} aria-current={tab === id ? 'page' : undefined}><NavIcon id={id} /><span>{t(label)}</span>
             {id === 'practice' && due > 0 && <span className="nav-count">{due}</span>}
+            {id === 'openings' && openingsDue.length > 0 && <span className="nav-count">{openingsDue.length}</span>}
           </button>
         )}</nav>
       </div>
@@ -482,12 +537,24 @@ function App() {
         {tab === 'analysis' && <AnalysisBoard session={analysisSession} setSession={setAnalysisSession}
           library={study.customGames || []} games={study.games} names={names} syncing={syncing} onSync={() => syncLinked()} onConnect={openImport}
           saveGame={game => setStudy(previous => ({ ...previous, customGames: [game, ...(previous.customGames || []).filter(item => item.pgn !== game.pgn)] }))} />}
-        {tab === 'play' && <LocalPlay match={match} dispatch={dispatchMatch} flipped={boardFlipped} setFlipped={setBoardFlipped} />}
+        {tab === 'play' && (playMode === 'local'
+          ? <LocalPlay key="local" mode="local" onMode={setPlayMode} match={match} dispatch={dispatchMatch} flipped={boardFlipped} setFlipped={setBoardFlipped} />
+          : <LocalPlay key="stockfish" mode="stockfish" onMode={setPlayMode} match={engineMatch} dispatch={dispatchEngineMatch} flipped={engineFlipped} setFlipped={setEngineFlipped}
+            engine={stockfish} savedGame={savedMatch} onReview={() => { openGame(savedMatch); if (!study.reports[savedMatch.id]) void runAnalysis([savedMatch]) }}
+            setup={{ value: playSettings, level, onChange: play => setStudy(previous => ({ ...previous, play: { ...previous.play, ...play } })), onStart: () => playStockfish() }} />)}
+        {tab === 'next' && <NextMove board={nextBoard} setBoard={setNextBoard} turning={!!study.play?.turning}
+          onTurning={turning => setStudy(previous => ({ ...previous, play: { ...previous.play, turning } }))} />}
         {tab === 'home' && <Home games={activeGames} reports={study.reports} drills={drills} due={due} attempts={study.attempts} coach={coach}
           name={study.account?.username || names.chesscom || names.lichess} linked={!!(names.chesscom || names.lichess)} puzzles={study.puzzles} job={job} syncing={syncing}
           onImport={importFrom} onAnalysis={() => navigate('analysis')} onSample={trySample} onGames={() => navigate('games')} onGame={openGame}
           onAnalyze={game => { openGame(game); void runAnalysis([game]) }} onManage={() => setAccountSite(names.chesscom ? 'chesscom' : 'lichess')} onSync={() => syncLinked()}
-          onPlay={minutes => { dispatchMatch({ type: 'new', minutes, now: Date.now() }); navigate('play') }}
+          playRating={playSettings.rating === 'auto' ? levelRating(level) : playSettings.rating}
+          onPlay={(mode, minutes) => {
+            if (mode === 'stockfish') { playStockfish({ minutes }); return }
+            dispatchMatch({ type: 'new', minutes, now: Date.now() })
+            setPlayMode('local')
+            navigate('play')
+          }}
           onPractice={() => navigate('practice')} onDrill={openDrill} onPuzzles={openPuzzles}
           level={level} completed={study.completed} improve={study.improve} onPlan={(bundle, step) => openLesson('improve', bundle && [bundle, step].filter(Boolean).join('/'))} />}
         {tab === 'improve' && <Improve key={study.username + trainingRoute} level={level} names={names} completed={study.completed} improve={study.improve} record={study.puzzles} coach={coach}
@@ -500,15 +567,15 @@ function App() {
             onExport={() => exportFavorites([favorites.find(entry => entry.id === currentGame.id) || currentGame])}
             progress={job?.id === currentGame.id ? progress : null} busy={!!job}
             onBack={() => setGameId(null)} onAnalyze={() => runAnalysis([currentGame])}
-            onPractice={ply => openDrill(currentGame.id + '#' + ply)} />
+            onPractice={ply => openDrill(currentGame.id + '#' + ply)} onReplay={line => playStockfish({ minutes: 0, line, you: currentGame.color })} />
           : <Games games={study.games} reports={study.reports} names={names} favorites={favorites} onExport={exportFavorites} query={query} onClearQuery={() => setQuery('')}
-            onGame={openGame} onImport={openImport} onSample={trySample}
+            onGame={openGame} onImport={openImport} onSample={trySample} onOlder={loadOlder} loadingOlder={loadingOlder || syncing} olderNote={olderNote}
             job={job} progress={progress} onBatch={runAnalysis} onStop={() => {
               stopping.current = true
               setMessage(t('Stopping after the current game.'))
             }} />)}
         {tab === 'practice' && (!practiceScope
-          ? <PracticeMenu games={study.games.slice(0, 50)} reports={study.reports} drills={allDrills} attempts={study.attempts} coach={coach}
+          ? <PracticeMenu games={study.games} reports={study.reports} drills={allDrills} attempts={study.attempts} coach={coach}
             due={due} job={job} progress={progress} onAll={() => practiceGameById('all')} onMode={openCoachPractice} onOpen={practiceGameById}
             onAnalyze={game => { practiceGameById(game.id); void runAnalysis([game]) }} onImport={() => openImport()} onSample={trySample} />
           : activeDrill
@@ -524,7 +591,7 @@ function App() {
             onRecord={recordPuzzleResult} onBack={() => puzzleFilter.kind === 'lesson' ? openLesson('openings', 'learn') : setPuzzleFilter(null)}
             onFinishLesson={() => { completeLesson(puzzleFilter.value); openLesson('openings', 'learn') }} />
           : <PuzzleHome record={study.puzzles} coach={coach} onStart={setPuzzleFilter} />)}
-        {tab === 'openings' && <Openings key={study.username + trainingRoute} coach={coach} initialLesson={trainingRoute} complete={study.completed} onComplete={completeLesson} games={study.games} workspaceRef={workspace}
+        {tab === 'openings' && <Openings key={study.username + trainingRoute} coach={coach} initialLesson={trainingRoute} complete={study.completed} due={openingsDue} onComplete={completeLesson} games={study.games} workspaceRef={workspace}
           onGame={openGame} onImport={() => openImport()}
           onPuzzles={() => openPuzzles({ kind: 'phase', value: 'opening' })} onLearningPuzzles={openPuzzles} />}
         {tab === 'endgames' && <Endgames key={study.username + trainingRoute} coach={coach} initialLesson={trainingRoute} complete={study.completed} onComplete={completeLesson}

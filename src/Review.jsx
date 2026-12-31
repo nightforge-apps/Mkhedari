@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
-import { ArrowLeft, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crosshair, Download, FlipVertical2, ListTree, Play, ShieldCheck, Star, Target, Undo2 } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crosshair, Download, FlipVertical2, ListTree, Play, ShieldCheck, Star, Swords, Target, Undo2 } from 'lucide-react'
 import { Avatar } from './Account.jsx'
 import { Board, pieceImage } from './Board.jsx'
 import { ClassIcon, moveClasses } from './classes.jsx'
@@ -15,6 +15,7 @@ import { t, translateText } from './i18n.mjs'
 import { coachMove } from './move-coach.mjs'
 import { gameMode, outcomeName, Segmented, siteName, versus } from './Overview.jsx'
 import { usePreferences } from './preferences.jsx'
+import { GameTime } from './Progress.jsx'
 
 const tally = ['book', 'brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder']
 const listed = ['brilliant', 'great', 'best', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder']
@@ -54,11 +55,12 @@ function AccuracyRing({ value }) {
   return <span className="accuracy-ring" style={{ '--share': (value ?? 0) / 100 }}><strong>{value ?? '—'}</strong></span>
 }
 
-function Summary({ game, info, report, moves, names, busy, progress, onJump, onMoment, onAnalyze }) {
+function Summary({ game, info, report, moves, names, busy, progress, onJump, onMoment, onAnalyze, onReplay }) {
   const you = game.color
   const them = other(you)
   const counts = useMemo(() => countClasses(report.moves), [report])
   const phases = useMemo(() => phaseAccuracy(moves, report.moves), [report, moves])
+  const turning = report.moments.reduce((worst, moment) => !worst || report.moves[moment.ply].drop > report.moves[worst.ply].drop ? moment : worst, null)
   const count = (cls, side) => <button type="button" disabled={!counts[cls]?.[side]} style={{ color: moveClasses[cls].color }} onClick={() => onJump(cls, side)}
     aria-label={names[side] + ' · ' + t('Jump to: {label}', { label: t(moveClasses[cls].label) }) + ' · ' + (counts[cls]?.[side] || 0)}>{counts[cls]?.[side] || 0}</button>
   return <div className="report-scroll">
@@ -76,7 +78,9 @@ function Summary({ game, info, report, moves, names, busy, progress, onJump, onM
       {report.moments.length ? report.moments.map(moment => <button type="button" key={moment.ply} className="moment-row" onClick={() => onMoment(moment.ply)}>
         <ClassIcon cls={report.moves[moment.ply].cls} size={20} /><strong>{moment.moveNumber}{game.color === 'w' ? '. ' : '… '}{moment.played}</strong><span>{t(moment.theme)}</span><ChevronRight size={16} />
       </button>) : <p>{t('No major turning points surfaced in your moves.')}</p>}
+      {turning && <button type="button" className="button secondary" onClick={() => onReplay(turning.ply)}><Swords size={16} /> {t('Replay from move {n} against Stockfish', { n: turning.moveNumber })}</button>}
     </div>
+    <GameTime game={game} report={report} onMove={onMoment} />
     {report.version < 4 && <button type="button" className="button ghost rerun" onClick={onAnalyze} disabled={busy}>
       {progress ? <span className="spinner" /> : <Crosshair size={16} />} {progress ? t(progress.stage) : t('Analyze again to find great moves')}</button>}
   </div>
@@ -94,7 +98,7 @@ function AnalyzeCard({ outdated, busy, progress, onAnalyze }) {
   </div>
 }
 
-export function Review({ game, report, account, progress, busy, favorite, onBack, onAnalyze, onPractice, onFavorite, onExport }) {
+export function Review({ game, report, account, progress, busy, favorite, onBack, onAnalyze, onPractice, onReplay, onFavorite, onExport }) {
   const { moves, states } = useMemo(() => replayGame(game), [game.pgn])
   const info = useMemo(() => gameInfo(game), [game.pgn, game.color])
   const detailed = report?.version >= 2 && Array.isArray(report.moves)
@@ -243,7 +247,7 @@ export function Review({ game, report, account, progress, busy, favorite, onBack
         <Segmented value={view} onChange={setView} label={t('Game report')} options={tabs} />
         {detailed && <EvalGraph scores={report.scores} review={report.moves} cursor={cursor} onSeek={goTo} />}
         {view === 'summary' && detailed && <Summary game={game} info={info} report={report} moves={moves} names={names} busy={busy} progress={progress}
-          onJump={jumpTo} onMoment={ply => openMove(ply + 1)} onAnalyze={onAnalyze} />}
+          onJump={jumpTo} onMoment={ply => openMove(ply + 1)} onAnalyze={onAnalyze} onReplay={ply => onReplay(moves.slice(0, ply).map(move => move.san))} />}
         {view !== 'summary' && !detailed && !variation && view !== 'engine' && <AnalyzeCard outdated={!!report} busy={busy} progress={progress} onAnalyze={onAnalyze} />}
         {view !== 'summary' && variation && <CoachCard san={last.san} cls={variation.own ? feedback?.cls : null} note={variation.title} advice={advice}
           score={feedback?.score ? scoreLabel(feedback.score, 'w') : '…'}>
@@ -261,6 +265,7 @@ export function Review({ game, report, account, progress, busy, favorite, onBack
             {current.best && <button type="button" onClick={() => showLine('Best line', moves[cursor - 1].before, current.bestPv)}><Play size={15} /> {t('Best line')}</button>}
             {!current.best && current.replyPv?.length > 1 && <button type="button" onClick={() => showLine('What happens next', moves[cursor - 1].before, current.replyPv, 2)}><Play size={15} /> {t('What happens next')}</button>}
             {canPractice && <button type="button" onClick={() => onPractice(current.ply)}><Target size={15} /> {t('Practice this')}</button>}
+            {current.color === game.color && <button type="button" onClick={() => onReplay(moves.slice(0, current.ply).map(move => move.san))}><Swords size={15} /> {t('Replay from here')}</button>}
           </div>
         </CoachCard>}
         {view === 'moves' && detailed && !cursor && !variation && <p className="report-verdict">{t('Step through the game with ← and →, click any move, or play your own move on the board.')}</p>}

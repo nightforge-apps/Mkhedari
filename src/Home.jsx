@@ -123,20 +123,21 @@ function ConnectPanel({ busy, onImport, onAnalysis, onSample }) {
   </section>
 }
 
-function PlayCard({ onPlay }) {
+function PlayCard({ rating, onPlay }) {
   const [minutes, setMinutes] = useState(10)
   return <section className="panel play-card">
-    <h2 className="card-label"><NavIcon id="play" /> {t('Local game')}</h2>
+    <h2 className="card-label"><NavIcon id="play" /> {t('Play')}</h2>
     <MiniBoard fen={initialFen} />
-    <p>{t('Two players on one board')}</p>
+    <p>{t('Stockfish at strength {n}', { n: rating })}</p>
     <select className="setting-select" aria-label={t('Time per player')} value={minutes} onChange={event => setMinutes(Number(event.target.value))}>
       {[1, 3, 5, 10].map(n => <option key={n} value={n}>{t('{n} min', { n })}</option>)}<option value={0}>{t('Untimed')}</option></select>
-    <button className="button secondary large" onClick={() => onPlay(minutes)}>{t('Start game')}</button>
+    <button className="button secondary large" onClick={() => onPlay('stockfish', minutes)}>{t('Play Stockfish')}</button>
+    <button className="button ghost" onClick={() => onPlay('local', minutes)}>{t('Two players')}</button>
   </section>
 }
 
 export function Home({ games, reports, drills, due, attempts, name, linked, puzzles, coach, job, syncing, onImport, onAnalysis, onSample, onGames, onGame, onAnalyze,
-  onManage, onSync, onPlay, onPractice, onDrill, onPuzzles, level, completed, improve, onPlan }) {
+  onManage, onSync, onPlay, playRating, onPractice, onDrill, onPuzzles, level, completed, improve, onPlan }) {
   const settings = usePreferences()
   const imported = games.filter(game => game.timeClass !== 'sample')
   const featured = imported.find(game => !reports[game.id]) || imported[0]
@@ -161,7 +162,7 @@ export function Home({ games, reports, drills, due, attempts, name, linked, puzz
           <button className="button secondary view-more" onClick={onGames}>{t('View all games')} <ArrowRight size={17} /></button></>
           : <p className="no-results">{t('Your finished games will appear here after you import them.')}</p>}</div>
       </section>
-      <PlayCard onPlay={onPlay} />
+      <PlayCard rating={playRating} onPlay={onPlay} />
     </div>
     <div className="home-cards">
       <section className="panel home-card">

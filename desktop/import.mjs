@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 
 const origin = 'https://api.chess.com'
+// The earliest moment, in seconds, that any time zone calls the start of a 'YYYY/MM' month.
+const monthStart = month => Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1) / 1000 - 14 * 3600
 const openings = new Map()
 
 function openingKey(fen) {
@@ -35,14 +37,15 @@ export function identifyOpening(moves) {
   return null
 }
 
-export async function importGames(input, fetchJson) {
+// The newest 25 finished games, or with `before` (seconds) the newest 25 that ended before that moment.
+export async function importGames(input, fetchJson, before = Infinity) {
   const username = String(input).trim().toLowerCase()
   if (!/^[a-z0-9_-]{1,30}$/.test(username)) throw new Error('Enter a Chess.com username.')
   const root = origin + '/pub/player/' + username + '/games'
   const { archives } = await fetchJson(root + '/archives')
   if (!Array.isArray(archives)) throw new Error('Chess.com returned an unexpected archive response.')
   const months = archives.filter(url => typeof url === 'string' && url.startsWith(root + '/') &&
-    /^\d{4}\/(?:0[1-9]|1[0-2])$/.test(url.slice(root.length + 1))).sort().reverse()
+    /^\d{4}\/(?:0[1-9]|1[0-2])$/.test(url.slice(root.length + 1)) && monthStart(url.slice(root.length + 1)) < before).sort().reverse()
   const games = []
   const seen = new Set()
 
@@ -51,7 +54,7 @@ export async function importGames(input, fetchJson) {
     if (!Array.isArray(entries)) throw new Error('Chess.com returned an unexpected games response.')
     entries.sort((first, second) => second.end_time - first.end_time)
     for (const entry of entries) {
-      if (entry.rules !== 'chess' || !entry.pgn || !entry.url || !entry.end_time ||
+      if (entry.rules !== 'chess' || !entry.pgn || !entry.url || !entry.end_time || entry.end_time >= before ||
           seen.has(entry.url) || !['rapid', 'blitz', 'bullet', 'daily'].includes(entry.time_class)) continue
       const white = entry.white?.username
       const black = entry.black?.username

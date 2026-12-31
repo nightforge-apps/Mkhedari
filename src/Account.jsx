@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, CalendarDays, Check, RefreshCw, Rocket, ShieldCheck, Timer, Trash2, UserRound, UsersRound, X, Zap } from 'lucide-react'
+import { ArrowDownToLine, CalendarDays, Check, Cpu, RefreshCw, Rocket, ShieldCheck, Timer, Trash2, UserRound, UsersRound, X, Zap } from 'lucide-react'
 import { siteNames } from './accounts.mjs'
 import { Segmented, siteOptions } from './Overview.jsx'
 import { t, tn } from './i18n.mjs'
 
 const ratingNames = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', classical: 'Classical', daily: 'Daily', correspondence: 'Correspondence' }
-export const modeIcons = { rapid: Timer, blitz: Zap, bullet: Rocket, daily: CalendarDays }
+export const modeIcons = { rapid: Timer, blitz: Zap, bullet: Rocket, daily: CalendarDays, computer: Cpu }
 const cardModes = ['rapid', 'blitz', 'bullet']
 
 export function timeAgo(time) {

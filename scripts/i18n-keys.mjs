@@ -46,11 +46,12 @@ const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1)
 const lessonText = lesson => [lesson.name, lesson.description, lesson.summary, lesson.category,
   ...Object.values(lesson.notes || {}), ...(lesson.exercises || []).map(step => step.note)]
 
-// Move explanations are built from templates outside t() calls: every sentence in explain.mjs, move-coach.mjs and game-report.mjs, and
+// Move explanations are built from templates outside t() calls: every sentence in explain.mjs, move-coach.mjs, game-report.mjs, progress.mjs
+// and time-use.mjs, and
 // section titles and points written as `title: '…'`, `text: '…'` or moveSection(…, '…') in the screens.
 function explanationKeys() {
   const keys = new Set()
-  const explain = ['explain.mjs', 'move-coach.mjs', 'game-report.mjs'].map(file => readFileSync(new URL(file, source), 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '')
+  const explain = ['explain.mjs', 'move-coach.mjs', 'game-report.mjs', 'progress.mjs', 'time-use.mjs'].map(file => readFileSync(new URL(file, source), 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '')
   for (const [, literal] of explain.matchAll(/'((?:[^'\\]|\\.)*)'/g)) {
     if (/^[A-Z{]/.test(literal) && / /.test(literal) && /[a-z]/.test(literal.replace(/\{[^}]*\}/g, ''))) keys.add(literal)
   }
@@ -91,6 +92,7 @@ export const externalKeys = [
   'True black in dark mode. Suits OLED screens.', 'Show only icons in the sidebar.', 'Fewer animations. Windows’ own setting is always respected.',
   'To analyze', 'never', 'Every endgame type, matched to your rating.', 'Opposition, races, and breakthroughs.',
   'Active rooks and cutting off the king.', 'Color complexes and passed pawns.', 'Forks and outposts.', 'Checks and mating nets.',
+  'Month', 'Play', 'Next move board', 'Next move chessboard', 'Computer', 'Turn the board to the side to move', 'This game could not be saved.',
   'Home', 'Improve', 'Your games', 'Practice', 'Puzzles', 'Openings', 'Endgames', 'Stats', 'Settings',
   'Board', 'Pieces', 'Interface', 'Training', 'Board colors', 'Coordinates', 'Inside', 'Outside', 'Off', 'Highlight last move',
   'Show legal-move dots', 'Piece animation', 'Fast', 'Normal', 'Slow', 'Show board arrows and hint markers', 'Puzzle orientation',

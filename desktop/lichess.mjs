@@ -30,6 +30,18 @@ function readGame(entry, userId) {
   }
 }
 
+async function readGames(name, userId, get, extra = '') {
+  const lines = (await get('api/games/user/' + name + gamesQuery + extra, 'application/x-ndjson')).split(/\r?\n/).filter(line => line.trim())
+  return lines.map(line => readGame(JSON.parse(line), userId)).filter(Boolean)
+}
+
+// The next 25 games that began before `before` (seconds). Lichess goes by the start of a game.
+export async function fetchOlderLichess(input, get, before) {
+  const name = String(input).trim()
+  if (!/^[a-z0-9_-]{2,30}$/i.test(name)) throw new Error('Enter a Lichess username.')
+  return { games: await readGames(name, name.toLowerCase(), get, '&until=' + (Math.floor(before * 1000) - 1)) }
+}
+
 export async function fetchLichess(input, get, now = Date.now()) {
   const name = String(input).trim()
   if (!/^[a-z0-9_-]{2,30}$/i.test(name)) throw new Error('Enter a Lichess username.')
@@ -46,8 +58,7 @@ export async function fetchLichess(input, get, now = Date.now()) {
       record: count ? { win: count.win, loss: count.loss, draw: count.draw } : null
     }
   }
-  const lines = (await get('api/games/user/' + name + gamesQuery, 'application/x-ndjson')).split(/\r?\n/).filter(line => line.trim())
-  const games = lines.map(line => readGame(JSON.parse(line), user.id)).filter(Boolean)
+  const games = await readGames(name, user.id, get)
   const { profile = {}, count = {}, perfs = {} } = user
   return {
     name: user.username, ratings: Object.fromEntries(played.map(speed => [speed, user.perfs[speed].rating])), games, syncedAt: now,

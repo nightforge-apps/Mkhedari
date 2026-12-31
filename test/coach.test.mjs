@@ -12,7 +12,7 @@ test('low-rated and new players get a starter plan with a configurable goal', ()
   const coach = buildCoachProfile(study, now)
   assert.equal(coach.level, 'starter')
   assert.equal(coach.mainTimeControl, 'rapid')
-  assert.equal(coach.puzzleTargets.rapid, 600)
+  assert.equal(coach.puzzleTargets.rapid, 450)
   assert.deepEqual(coach.recommendations.map(item => item.kind), ['learn', 'puzzles'])
   assert.equal(coach.recommendations[1].count, 5)
   assert.equal(buildCoachProfile({ ...study, settings: { training: { dailyGoal: 16 } } }, now).recommendations[1].count, 16)
@@ -62,6 +62,7 @@ test('coach falls back to public counts, supports overrides and restores old pro
   assert.equal(puzzleTarget(1600, 2400), 1905)
   assert.equal(puzzleTarget(1600, 7000), 1925)
   assert.equal(puzzleTarget(2500), 2600)
+  assert.equal(puzzleTarget(100), 400)
 })
 
 test('practice keeps due positions first and can isolate the chosen time control', () => {

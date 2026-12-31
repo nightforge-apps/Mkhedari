@@ -28,7 +28,8 @@ try {
   }
   await resize(1440)
   await page.locator('.language-switch [lang=en]').click()
-  await button('Local game').click()
+  await button('Play').click()
+  await page.getByRole('radio', { name: 'Two players', exact: true }).click()
   await resize(375)
   const chess = new Chess()
   const board = page.locator('.board[aria-label="Local chessboard"]')
@@ -86,7 +87,7 @@ try {
   await capture('local-new-game')
   await button('Cancel').click()
   await button('Settings').click()
-  await button('Local game').click()
+  await button('Play').click()
   await expect(page.locator('.move.active')).toContainText('e4')
   await button('Resign').click()
   await capture('local-resign-confirm')

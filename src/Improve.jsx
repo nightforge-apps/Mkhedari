@@ -200,7 +200,7 @@ export function Improve({ level, names, completed, improve, record, coach, initi
   const onBack = () => openBundle(bundle.id)
   if (step.kind === 'lesson') {
     const next = nextStep(bundle, { ...completed, [step.id]: 1 }, improve)
-    return <GuidedLesson key={step.id + route.run} lesson={lessonsById[step.id]} backLabel={backLabel} onBack={onBack} onComplete={() => onComplete(step.id)}
+    return <GuidedLesson key={step.id + route.run} lesson={lessonsById[step.id]} backLabel={backLabel} onBack={onBack} onComplete={clean => onComplete(step.id, clean)}
       onNext={next ? () => openStep(next) : undefined} nextLabel={next && t('Next: {step}', { step: t(next.name) })} />
   }
   if (step.kind === 'learn') {

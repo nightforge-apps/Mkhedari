@@ -42,7 +42,7 @@ const mateFor = (score, color) => score?.type === 'mate' ? score.value * (color 
 
 const decisive = /^(Checkmate|Stalemate|Threatens checkmate|Fork|Skewer|Discovered|Promotes)/
 // The strongest reasons in favour of a move. Risks are left out: Stockfish already weighed them.
-function reasons(fen, uci, limit) {
+export function reasons(fen, uci, limit) {
   const rank = item => decisive.test(item.text) ? 0 : item.tone === 'good' ? 1 : 2
   return explainMove(fen, uci, { sound: true })
     .filter(item => ['good', 'info'].includes(item.tone) && !/^(Leaves the|The \{piece\} on|The piece is offered)/.test(item.text))

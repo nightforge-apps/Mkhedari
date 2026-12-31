@@ -16,6 +16,9 @@ contextBridge.exposeInMainWorld('study', {
   profile: username => ipcRenderer.invoke('study:profile', username),
   localPosition: (fen, move) => ipcRenderer.invoke('study:local-position', fen, move),
   engineLines: fen => ipcRenderer.invoke('study:engine-lines', fen),
+  olderGames: (site, name, before) => ipcRenderer.invoke('study:older-games', site, name, before),
+  opponentMove: (moves, rating) => ipcRenderer.invoke('study:opponent-move', moves, rating),
+  finishMatch: pgn => ipcRenderer.invoke('study:finish-match', pgn),
   lichess: name => ipcRenderer.invoke('study:lichess', name),
   checkMove: (fen, uci, pgn) => ipcRenderer.invoke('study:check-move', fen, uci, pgn),
   updates: {

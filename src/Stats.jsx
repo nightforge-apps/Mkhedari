@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { RefreshCw, UserRound } from 'lucide-react'
 import { Avatar } from './Account.jsx'
 import { gameSite } from './accounts.mjs'
@@ -9,6 +9,7 @@ import { endgames, trainingFocus } from './study-data.mjs'
 import { starterLessons } from './starter.mjs'
 import { openingCompletionCount } from './opening-courses.mjs'
 import { formatDate, formatNumber, locale, t } from './i18n.mjs'
+import { ProgressPanel, TimePanel } from './Progress.jsx'
 
 const countryName = code => new Intl.DisplayNames([locale()], { type: 'region' }).of(code)
 const standardModes = ['chess_rapid', 'chess_blitz', 'chess_bullet', 'chess_classical', 'chess_daily', 'chess_correspondence']
@@ -114,7 +115,7 @@ export function PlayerStats({ study, coach, drills, busy, lichessBusy, onConnect
   const [site, setSite] = useState(!username && lichess ? 'lichess' : 'chesscom')
   const onLichess = site === 'lichess'
   const puzzles = puzzleRecord(study.puzzles, coach.puzzleTargets.mix)
-  const imported = games.filter(game => gameSite(game) === site)
+  const imported = useMemo(() => games.filter(game => gameSite(game) === site), [games, site])
   const positions = drills.filter(drill => gameSite(drill.game) === site)
   const due = positions.filter(drill => (attempts[drill.id]?.dueAt || 0) <= Date.now()).length
   const focus = trainingFocus(positions)[0]
@@ -144,6 +145,10 @@ export function PlayerStats({ study, coach, drills, busy, lichessBusy, onConnect
       </> : <Empty icon={UserRound} title={t('Connect your Chess.com account')}
         text={t('Enter your username once to see your public profile, ratings, and results here.')}
         action={t('Connect Chess.com')} onAction={() => onConnect('chesscom')} />}
+      {(onLichess ? lichess : username) && <>
+        <ProgressPanel games={imported} reports={reports} />
+        <TimePanel games={imported} reports={reports} />
+      </>}
       <div className="stats-columns">
         {onLichess ? lichess && <LichessPuzzles stats={lichess.profile?.publicStats} /> : username && <ChessComPuzzles stats={account?.publicStats} />}
         <section className="panel section-panel">

@@ -27,7 +27,7 @@ function Row({ label, hint, children }) {
   </div>
 }
 
-function Switch({ checked, onChange, label }) {
+export function Switch({ checked, onChange, label }) {
   return <button type="button" role="switch" aria-checked={checked} aria-label={t(label)} className={'switch' + (checked ? ' on' : '')}
     onClick={() => onChange(!checked)}><span /></button>
 }

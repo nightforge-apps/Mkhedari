@@ -4,6 +4,7 @@ import { availableParallelism, constants, setPriority, totalmem } from 'node:os'
 import { createInterface } from 'node:readline'
 
 const require = createRequire(import.meta.url)
+const positionOf = history => 'position fen ' + history.fen + (history.moves.length ? ' moves ' + history.moves.join(' ') : '')
 
 export class Engine {
   constructor() {
@@ -60,13 +61,23 @@ export class Engine {
     await this.request('ucinewgame\nisready', line => line === 'readyok' ? true : undefined)
   }
 
-  async search(history, { nodes = 8000, count = 1, restrict } = {}) {
+  // `elo` makes Stockfish play like a player of that rating; it then picks its move itself (see `playMove`).
+  async setStrength(elo = null) {
+    await this.request([elo && 'setoption name UCI_Elo value ' + elo, 'setoption name UCI_LimitStrength value ' + !!elo, 'isready'].filter(Boolean).join('\n'),
+      line => line === 'readyok' ? true : undefined)
+  }
+
+  async playMove(history, nodes) {
+    return this.request(['setoption name MultiPV value 1', positionOf(history), 'go nodes ' + nodes].join('\n'),
+      line => line.startsWith('bestmove ') ? line.split(' ')[1] : undefined, Math.max(15000, nodes / 25))
+  }
+
+  async search(history, { nodes = 8000, depth, count = 1, restrict } = {}) {
     const lines = new Map()
-    const position = 'position fen ' + history.fen + (history.moves.length ? ' moves ' + history.moves.join(' ') : '')
     const command = [
       'setoption name MultiPV value ' + count,
-      position,
-      'go nodes ' + nodes + (restrict ? ' searchmoves ' + restrict : '')
+      positionOf(history),
+      'go nodes ' + nodes + (depth ? ' depth ' + depth : '') + (restrict ? ' searchmoves ' + restrict : '')
     ].join('\n')
     await this.request(command, message => {
       if (message.startsWith('bestmove ')) return true

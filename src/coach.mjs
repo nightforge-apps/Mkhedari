@@ -33,7 +33,7 @@ export const reviewThemes = {
 export function puzzleTarget(gameRating, currentTactics) {
   const base = gameRating + 250
   const hint = Number.isFinite(currentTactics) ? Math.max(-75, Math.min(75, (currentTactics - base) * 0.1)) : 0
-  return Math.max(600, Math.min(2600, Math.round(base + hint)))
+  return Math.max(400, Math.min(2600, Math.round(base + hint)))
 }
 
 export function readOnboarding(value) {

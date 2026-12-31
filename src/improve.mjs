@@ -31,7 +31,7 @@ export const bundles = [
     'Before every move, check whether your piece can be taken on its new square.',
     'After every move your opponent makes, ask what it attacks.',
     'Play games of 10 minutes or longer, so you have time to look.'
-  ], [600, 850], {
+  ], [400, 750], {
     basics: [learn('pieces', 'How the pieces move', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'),
       learn('mate', 'Captures, check and checkmate', 'captures', 'check', 'mate', 'stalemate'),
       learn('special', 'Special moves', 'castling', 'en-passant', 'promotion'), learn('safe', 'Safe pieces and first moves', 'hanging', 'opening')],

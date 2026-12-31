@@ -69,7 +69,7 @@ export function ImportDialog({ names, initialSite, onImport, onAnalysis, onClose
   </dialog>
 }
 
-export function Games({ games, reports, names, favorites = [], query = '', onClearQuery, onGame, onImport, onSample, onExport, job, progress, onBatch, onStop }) {
+export function Games({ games, reports, names, favorites = [], query = '', onClearQuery, onGame, onImport, onSample, onExport, onOlder, loadingOlder, olderNote, job, progress, onBatch, onStop }) {
   const [filter, setFilter] = useState('all')
   const [site, setSite] = useState('all')
   const accounts = siteOptions.filter(([id]) => names[id]).map(([id, label]) => names[id] + ' (' + label + ')').join(', ')
@@ -78,6 +78,8 @@ export function Games({ games, reports, names, favorites = [], query = '', onCle
   const matches = game => !search || [versus(game), game.opponent, game.opening?.name, game.opening?.eco, gameMode(game), siteName(game), outcomeName(game.outcome)]
     .some(text => text?.toLocaleLowerCase().includes(search))
   const starred = new Set(favorites.map(game => game.id))
+  const own = games.some(game => gameSite(game) === 'mkhedari')
+  const olderSites = siteOptions.map(([id]) => id).filter(id => names[id] && (site === 'all' || site === id) && games.some(game => gameSite(game) === id))
   const source = filter === 'favorites' ? favorites : games
   const filtered = source.filter(game => (filter === 'all' || filter === 'favorites' || (filter === 'reviewed' ? reports[game.id] : !reports[game.id])) && (site === 'all' || gameSite(game) === site) && matches(game))
   return <>
@@ -96,14 +98,17 @@ export function Games({ games, reports, names, favorites = [], query = '', onCle
       <div className="games-toolbar">
         <Segmented value={filter} onChange={setFilter} label={t('Filter games')}
           options={[['all', t('All games')], ['pending', t('To analyze')], ['reviewed', t('Analyzed')], ['favorites', t('Favorites') + (favorites.length ? ' ' + favorites.length : '')]]} />
-        <Segmented value={site} onChange={setSite} label={t('Site')} options={[['all', t('Both sites')], ...siteOptions]} />
+        <Segmented value={site} onChange={setSite} label={t('Site')} options={[['all', t(own ? 'All' : 'Both sites')], ...siteOptions, ...(own ? [['mkhedari', 'Stockfish']] : [])]} />
         {filter === 'favorites' && favorites.length > 0 && <button className="button ghost" onClick={() => onExport(favorites)}><Download size={16} /> {t('Save all as PGN')}</button>}
         {search && <button className="search-chip" onClick={onClearQuery}><Search size={13} /> {query} <X size={13} aria-label={t('Clear search')} /></button>}
       </div>
       {filtered.length ? <GameTable games={filtered} reports={reports} favorites={starred} onGame={onGame} />
-        : site !== 'all' && !names[site] ? <div className="no-results"><p>{t('Connect your {site} username to import its games.', { site: siteNames[site] })}</p>
+        : siteNames[site] && !names[site] ? <div className="no-results"><p>{t('Connect your {site} username to import its games.', { site: siteNames[site] })}</p>
           <button className="button secondary" disabled={!!job} onClick={() => onImport(site)}>{t('Connect account')}</button></div>
         : <p className="no-results">{t(filter === 'favorites' && !favorites.length ? 'No favorites yet. Open a game and choose Add to favorites to keep it here for good.' : 'No matching games. Change the filter or search again.')}</p>}
+      {olderSites.length > 0 && filter !== 'favorites' && !search && <button className="button secondary view-more" disabled={loadingOlder || !!job} onClick={() => onOlder(olderSites)}>
+        {loadingOlder ? <span className="spinner" /> : <History size={16} />} {t(loadingOlder ? 'Loading older games…' : 'Load older games')}</button>}
+      {olderNote && <p className="older-note" role="status">{olderNote}</p>}
     </section> : <Empty icon={History} title={t('No games here yet')} text={t('Fetch your recent games with your Chess.com or Lichess username.')}
       action={t('Import games')} onAction={() => onImport()}><button className="button ghost" onClick={onSample}><Play size={15} /> {t('Try a sample')}</button></Empty>}
   </>

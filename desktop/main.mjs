@@ -4,11 +4,12 @@ import { release } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import electronUpdater from 'electron-updater'
-import { fetchProfile, importGames } from './import.mjs'
+import { fetchProfile, identifyOpening, importGames } from './import.mjs'
 import { analyzeGame, analyzePosition, closePracticeEngine, engineLines, evaluateMove } from './analyze.mjs'
 import { FairPlay } from './fairplay.mjs'
 import { createUpdates } from './updates.mjs'
-import { fetchLichess, finishedMoves } from './lichess.mjs'
+import { fetchLichess, fetchOlderLichess, finishedMoves } from './lichess.mjs'
+import { closeOpponent, opponentMove, playedHere } from './play.mjs'
 import { sample } from '../src/study-data.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -353,6 +354,34 @@ app.whenReady().then(() => {
       importingLichess = false
     }
   })
+  // The next 25 games that ended before the oldest one already imported. `before` is in seconds.
+  ipcMain.handle('study:older-games', async (event, site, name, before) => {
+    if (event.sender !== window?.webContents) throw new Error('Unexpected sender.')
+    if (!Number.isFinite(before)) throw new Error('Unexpected date.')
+    if (importing || importingLichess) throw new Error('An import is in progress.')
+    if (site === 'lichess') importingLichess = true
+    else importing = true
+    try {
+      const { games } = await (site === 'lichess' ? fetchOlderLichess(name, fetchLichessText, before) : importGames(name, fetchChessJson, before))
+      fairPlay.register(games.map(game => game.pgn))
+      return games
+    } finally {
+      if (site === 'lichess') importingLichess = false
+      else importing = false
+    }
+  })
+  ipcMain.handle('study:opponent-move', (event, moves, rating) => {
+    if (event.sender !== window?.webContents) throw new Error('Unexpected sender.')
+    return opponentMove(moves, rating)
+  })
+  // A game against Stockfish joins the games that can be analyzed once it is over.
+  ipcMain.handle('study:finish-match', (event, pgn) => {
+    if (event.sender !== window?.webContents) throw new Error('Unexpected sender.')
+    const moves = playedHere(pgn)
+    if (!moves) throw new Error('This game could not be saved.')
+    fairPlay.register([pgn])
+    return { opening: identifyOpening(moves) }
+  })
   ipcMain.handle('study:local-position', (event, fen, uci) => {
     if (event.sender !== window?.webContents || typeof fen !== 'string' || !fenPattern.test(fen)
       || (uci !== undefined && (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)))) throw new Error('Invalid move.')
@@ -373,7 +402,7 @@ app.whenReady().then(() => {
     if (!BrowserWindow.getAllWindows().length) loadWindow()
   })
 })
-app.on('will-quit', closePracticeEngine)
+app.on('will-quit', () => { closePracticeEngine(); closeOpponent() })
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })

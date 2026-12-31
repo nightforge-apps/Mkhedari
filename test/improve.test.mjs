@@ -35,6 +35,13 @@ test('bundles run from 100 to 2200 without a gap, and each trains every part of 
   }
 })
 
+test('beginners have easy puzzles of every kind they practise', () => {
+  assert.ok(all.filter(puzzle => puzzle[3] < 800).length >= 1500)
+  for (const tag of ['mateIn1', 'mateIn2', 'hangingPiece', 'fork', 'opening', 'middlegame', 'endgame']) {
+    assert.ok(all.filter(puzzle => puzzle[3] < 600 && puzzle[4].split(' ').includes(tag)).length >= 75, tag)
+  }
+})
+
 test('every puzzle set and final test has puzzles to spare', () => {
   for (const bundle of bundles) for (const step of bundle.steps.filter(step => step.kind === 'puzzles')) {
     assert.ok(stepPool(all, step).length >= step.count * 1.5, `${step.id} is too small`)

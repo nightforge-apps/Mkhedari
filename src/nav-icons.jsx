@@ -18,6 +18,7 @@ const shapes = {
   endgames: <><path className="a" d="M3.3 9.1a.9.9 0 0 1 1.4-.8L8 10.7l3.2-4.9a1 1 0 0 1 1.6 0l3.2 4.9 3.3-2.4a.9.9 0 0 1 1.4.8l-1.2 7.6h-15z" /><circle className="b" cx="12" cy="3.7" r="1.5" /><circle className="b" cx="3.2" cy="6.4" r="1.4" /><circle className="b" cx="20.8" cy="6.4" r="1.4" /><rect className="b" x="4.3" y="18.2" width="15.4" height="3.1" rx="1.3" /></>,
   stats: <><rect className="b" x="3" y="12.5" width="4.8" height="8.8" rx="1.5" /><rect className="a" x="9.6" y="2.7" width="4.8" height="18.6" rx="1.5" /><rect className="b" x="16.2" y="8" width="4.8" height="13.3" rx="1.5" /></>,
   play: <><path className="b" d={pawn} transform="translate(-.4 -.9)" /><path className="a" d={pawn} transform="translate(10.4 -.9)" /></>,
+  next: <><rect className="b" x="2.7" y="2.7" width="18.6" height="18.6" rx="3.6" /><path className="a" d="M2.7 6.3a3.6 3.6 0 0 1 3.6-3.6H12V12H2.7zM12 12h9.3v5.7a3.6 3.6 0 0 1-3.6 3.6H12z" /><path className="c" d="M7.4 16.6 16 8M10.6 7.4h6v6" /></>,
   analysis: <><path className="d handle" d="m16.6 16.6 4.1 4.1" /><circle className="a" cx="10.3" cy="10.3" r="8" /><circle className="b" cx="10.3" cy="10.3" r="5.6" /><path className="d trend" d="m7.4 11.9 2.1-2.5 1.7 1.5 2.2-2.9" /></>
 }
 

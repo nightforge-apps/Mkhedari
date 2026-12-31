@@ -22,7 +22,7 @@ function YourGames({ games, names, busy, onSync, onConnect, open }) {
         return !names[site] ? <button key={site} className="button secondary" onClick={() => onConnect(site)}>{t(site === 'lichess' ? 'Connect Lichess' : 'Connect Chess.com')}</button>
           : list.length ? <select key={site} aria-label={label} value="" onChange={event => open(list.find(game => game.id === event.target.value))}>
             <option value="" disabled>{label + ' · ' + names[site]}</option>
-            {list.slice(0, 50).map(game => <option key={game.id} value={game.id}>{[versus(game), outcomeName(game.outcome), gameMode(game)].join(' · ')}</option>)}
+            {list.map(game => <option key={game.id} value={game.id}>{[versus(game), outcomeName(game.outcome), gameMode(game)].join(' · ')}</option>)}
           </select> : <span key={site}>{label} · {t('No recent games.')}</span>
       })}
       {(names.chesscom || names.lichess) && <button className="button secondary" disabled={busy} onClick={onSync}><RefreshCw size={15} className={busy ? 'spin' : ''} /> {t('Sync new games')}</button>}
